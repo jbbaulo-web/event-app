@@ -1,0 +1,1866 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"/>
+<title>EventKiosk PNG v2</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+<!-- SheetJS for Excel import/export -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --blue:#1A56DB;--blue-dk:#1240A8;--blue-lt:#EBF2FF;
+  --green:#059669;--green-lt:#ECFDF5;--green-bd:#A7F3D0;
+  --amber:#D97706;--amber-lt:#FFFBEB;--amber-bd:#FDE68A;
+  --red:#DC2626;--red-lt:#FEF2F2;--red-bd:#FECACA;
+  --purple:#7C3AED;--purple-lt:#F5F3FF;
+  --teal:#0891B2;--teal-lt:#ECFEFF;
+  --bg:#F1F5F9;--surface:#FFFFFF;--border:#E2E8F0;
+  --text:#0F172A;--text2:#475569;--text3:#94A3B8;
+  --radius:10px;--nav-h:56px;
+  --shadow:0 1px 3px rgba(0,0,0,0.07),0 4px 12px rgba(0,0,0,0.05);
+  --shadow-lg:0 8px 24px rgba(0,0,0,0.12);
+}
+body{font-family:'Plus Jakarta Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;font-size:14px}
+
+/* NAV */
+.nav{position:fixed;top:0;left:0;right:0;z-index:999;height:var(--nav-h);background:var(--surface);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 16px;gap:8px;box-shadow:0 1px 3px rgba(0,0,0,0.06)}
+.nav-brand{font-size:.95rem;font-weight:800;color:var(--blue);white-space:nowrap;flex-shrink:0}
+.nav-brand span{color:var(--text)}
+.nav-scroll{display:flex;gap:4px;overflow-x:auto;flex:1;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.nav-scroll::-webkit-scrollbar{display:none}
+.ntab{flex-shrink:0;padding:6px 13px;border-radius:7px;font-size:.78rem;font-weight:600;color:var(--text2);cursor:pointer;border:none;background:none;font-family:'Plus Jakarta Sans',sans-serif;white-space:nowrap;transition:all .15s}
+.ntab:hover{background:var(--bg);color:var(--text)}
+.ntab.active{background:var(--blue-lt);color:var(--blue)}
+.nav-demo{flex-shrink:0;background:var(--blue);color:#fff;border:none;border-radius:7px;padding:7px 14px;font-size:.78rem;font-weight:700;cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif;white-space:nowrap}
+
+/* PAGES */
+.page{display:none;padding-top:var(--nav-h);min-height:100vh}
+.page.active{display:block;animation:fadeUp .22s ease}
+@keyframes fadeUp{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+
+/* LAYOUT */
+.wrap{max-width:1060px;margin:0 auto;padding:28px 16px}
+.ph{margin-bottom:24px}
+.ph .badge{display:inline-block;background:var(--blue-lt);color:var(--blue);font-size:.7rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:3px 11px;border-radius:20px;margin-bottom:8px}
+.ph h1{font-size:clamp(1.4rem,4vw,1.9rem);font-weight:800;line-height:1.15;letter-spacing:-.02em;margin-bottom:6px}
+.ph p{font-size:.86rem;color:var(--text2);line-height:1.7;max-width:560px}
+.ph-row{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:24px}
+.ph-row .ph{margin-bottom:0}
+
+/* BUTTONS */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:9px 18px;border-radius:8px;font-size:.83rem;font-weight:700;cursor:pointer;border:none;font-family:'Plus Jakarta Sans',sans-serif;transition:all .15s;text-decoration:none;white-space:nowrap}
+.btn-primary{background:var(--blue);color:#fff}.btn-primary:hover{background:var(--blue-dk)}
+.btn-outline{background:transparent;color:var(--blue);border:1.5px solid var(--blue)}.btn-outline:hover{background:var(--blue-lt)}
+.btn-green{background:var(--green);color:#fff}.btn-green:hover{opacity:.9}
+.btn-red{background:var(--red);color:#fff}.btn-red:hover{opacity:.9}
+.btn-amber{background:var(--amber);color:#fff}
+.btn-ghost{background:var(--bg);color:var(--text2);border:1.5px solid var(--border)}.btn-ghost:hover{border-color:var(--blue);color:var(--blue)}
+.btn-sm{padding:6px 13px;font-size:.77rem}
+.btn-xs{padding:4px 9px;font-size:.7rem}
+.btn-full{width:100%;justify-content:center}
+.btn-group{display:flex;gap:6px;flex-wrap:wrap}
+
+/* CARDS */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow)}
+.cp{padding:20px}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+
+/* FORMS */
+.fg{margin-bottom:13px}
+.fg label{display:block;font-size:.74rem;font-weight:600;color:var(--text);margin-bottom:4px}
+.fg label .req{color:var(--red)}
+.fg input,.fg select,.fg textarea{width:100%;background:var(--bg);border:1.5px solid var(--border);border-radius:7px;padding:8px 11px;font-family:'Plus Jakarta Sans',sans-serif;font-size:.85rem;color:var(--text);outline:none;transition:border-color .15s}
+.fg input:focus,.fg select:focus,.fg textarea:focus{border-color:var(--blue);background:#fff}
+.fg input.err,.fg select.err{border-color:var(--red);background:var(--red-lt)}
+.fg .err-msg{font-size:.71rem;color:var(--red);margin-top:3px;display:none}
+.fg.has-err .err-msg{display:block}
+.fg textarea{min-height:72px;resize:vertical}
+.frow{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+.frow3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:11px}
+
+/* SECTION DIVIDERS in forms */
+.sec-divider{font-size:.7rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--blue);padding:10px 0 6px;border-bottom:2px solid var(--blue-lt);margin:16px 0 12px}
+
+/* KPI */
+.kpi{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow)}
+.kpi-lbl{font-size:.67rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--text3);margin-bottom:4px}
+.kpi-val{font-size:1.7rem;font-weight:800;line-height:1;color:var(--text)}
+.kpi-sub{font-size:.71rem;margin-top:4px;font-weight:600}
+.up{color:var(--green)}.down{color:var(--red)}
+
+/* PILLS */
+.pill{display:inline-block;padding:2px 9px;border-radius:20px;font-size:.69rem;font-weight:700}
+.pill-blue{background:var(--blue-lt);color:var(--blue)}
+.pill-green{background:var(--green-lt);color:var(--green);border:1px solid var(--green-bd)}
+.pill-amber{background:var(--amber-lt);color:var(--amber);border:1px solid var(--amber-bd)}
+.pill-red{background:var(--red-lt);color:var(--red);border:1px solid var(--red-bd)}
+.pill-purple{background:var(--purple-lt);color:var(--purple)}
+.pill-teal{background:var(--teal-lt);color:var(--teal)}
+.pill-gray{background:var(--bg);color:var(--text3);border:1px solid var(--border)}
+
+/* STEPS */
+.steps-bar{display:flex;gap:0;margin-bottom:24px;border-radius:8px;overflow:hidden;border:1px solid var(--border)}
+.step-seg{flex:1;padding:9px 6px;text-align:center;font-size:.7rem;font-weight:700;color:var(--text3);background:var(--surface);border-right:1px solid var(--border);cursor:pointer;transition:all .15s}
+.step-seg:last-child{border-right:none}
+.step-seg.done{background:var(--green-lt);color:var(--green)}
+.step-seg.active{background:var(--blue-lt);color:var(--blue)}
+.step-seg .snum{display:block;font-size:.95rem;font-weight:800;margin-bottom:1px}
+
+/* PHOTO */
+.photo-area{border:2px dashed var(--border);border-radius:10px;padding:20px;text-align:center;cursor:pointer;transition:border-color .15s;background:var(--bg)}
+.photo-area:hover{border-color:var(--blue)}
+.photo-area.has-photo{border-style:solid;border-color:var(--green)}
+.photo-preview{width:86px;height:86px;border-radius:50%;object-fit:cover;margin:0 auto 8px;display:block;border:3px solid var(--green-bd)}
+
+/* QR */
+.qr-container{background:var(--surface);border-radius:12px;padding:20px;text-align:center;border:1px solid var(--border);max-width:260px;margin:0 auto}
+.qr-svg{width:130px;height:130px;margin:0 auto 12px;display:block}
+.qr-name{font-size:1rem;font-weight:800;margin-bottom:2px}
+.qr-sub{font-size:.78rem;color:var(--text2)}
+.qr-id{font-size:.66rem;color:var(--text3);letter-spacing:.08em;margin-top:5px;font-weight:600}
+
+/* BADGE */
+.badge-preview{background:#fff;border:2px solid var(--border);border-radius:10px;padding:16px 18px;max-width:210px;position:relative;box-shadow:var(--shadow-lg);text-align:center}
+.bp-stripe{position:absolute;top:0;left:0;right:0;height:6px;background:var(--blue);border-radius:10px 10px 0 0}
+.bp-event{font-size:.6rem;letter-spacing:.1em;text-transform:uppercase;color:var(--text3);margin-bottom:5px;margin-top:4px}
+.bp-name{font-size:.95rem;font-weight:800;line-height:1.15}
+.bp-role{font-size:.7rem;color:var(--text2);margin-top:2px}
+.bp-qr{margin-top:8px;width:42px;height:42px}
+.bp-type{font-size:.6rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin-top:5px}
+
+/* FLOOR PLAN */
+.floor-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;background:var(--bg);border-radius:10px;padding:12px}
+.booth{border-radius:7px;padding:9px 5px;text-align:center;cursor:pointer;transition:all .18s;border:2px solid transparent;position:relative}
+.booth .bname{font-size:.67rem;font-weight:700;line-height:1.2}
+.booth .bsize{font-size:.59rem;color:var(--text3);margin-top:1px}
+.booth.available{background:#fff;border-color:var(--border)}.booth.available:hover{border-color:var(--blue);background:var(--blue-lt)}
+.booth.reserved{background:var(--red-lt);border-color:var(--red-bd);cursor:not-allowed}
+.booth.selected{background:var(--blue-lt);border-color:var(--blue)}
+.booth.paid{background:var(--green-lt);border-color:var(--green-bd);cursor:default}
+.booth-icon{font-size:1rem;margin-bottom:2px}
+
+/* INVOICE TABLE */
+.invoice-table{width:100%;border-collapse:collapse}
+.invoice-table th{background:var(--bg);padding:9px 12px;text-align:left;font-size:.73rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--text2);border-bottom:1px solid var(--border)}
+.invoice-table td{padding:9px 12px;font-size:.81rem;border-bottom:1px solid var(--border);vertical-align:middle}
+.invoice-table tr:last-child td{border-bottom:none}
+.invoice-table tr:hover td{background:var(--bg)}
+
+/* MODAL */
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(15,23,42,.52);z-index:1000;align-items:center;justify-content:center;padding:16px}
+.modal-bg.open{display:flex}
+.modal{background:var(--surface);border-radius:14px;width:100%;max-width:740px;max-height:92vh;overflow-y:auto;box-shadow:var(--shadow-lg)}
+.modal-head{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--surface);z-index:1}
+.modal-head h3{font-size:.95rem;font-weight:800}
+.modal-close{background:none;border:none;font-size:1.2rem;cursor:pointer;color:var(--text3);line-height:1;padding:4px}
+.modal-body{padding:20px}
+
+/* TOAST */
+.toast{position:fixed;bottom:20px;right:16px;left:16px;max-width:380px;margin:0 auto;background:var(--text);color:#fff;padding:12px 16px;border-radius:9px;font-size:.83rem;font-weight:600;z-index:2000;box-shadow:var(--shadow-lg);transform:translateY(80px);opacity:0;transition:all .28s;pointer-events:none}
+.toast.show{transform:translateY(0);opacity:1}
+.toast.green{background:var(--green)}.toast.red{background:var(--red)}.toast.amber{background:var(--amber)}
+
+/* TABLES */
+.table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:var(--radius)}
+
+/* ACTIVITY */
+.act-item{display:flex;align-items:flex-start;gap:9px;padding:7px 0;border-bottom:1px solid var(--border)}
+.act-item:last-child{border-bottom:none}
+.act-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;margin-top:4px}
+.act-body{flex:1;font-size:.78rem;line-height:1.4;color:var(--text2)}
+.act-time{font-size:.69rem;color:var(--text3);white-space:nowrap}
+.pulse{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--green);margin-right:5px;animation:blink 2s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+
+/* CHART */
+.chart-area{height:130px;display:flex;align-items:flex-end;gap:4px}
+.bar-grp{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px}
+.bar-grp-bars{display:flex;gap:2px;align-items:flex-end;width:100%;height:110px}
+.cbar{flex:1;border-radius:3px 3px 0 0;min-height:3px}
+.cbar.a{background:var(--blue)}.cbar.b{background:#93C5FD}.cbar.c{background:var(--green)}
+.bar-lbl{font-size:.59rem;color:var(--text3);text-align:center}
+
+/* PROGRESS */
+.progress-track{height:5px;background:var(--border);border-radius:3px;overflow:hidden}
+.progress-fill{height:100%;border-radius:3px;background:var(--blue)}
+
+/* HERO */
+.hero-band{background:var(--surface);border-bottom:1px solid var(--border)}
+.hero-inner{max-width:1060px;margin:0 auto;padding:36px 16px 32px}
+.hero-grid{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:center}
+.hero-tag{display:inline-flex;align-items:center;gap:6px;background:var(--blue-lt);color:var(--blue);font-size:.69rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:4px 12px;border-radius:20px;margin-bottom:14px}
+.hero-tag::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--blue);animation:blink 2s infinite;flex-shrink:0}
+.hero h1{font-size:clamp(1.5rem,4vw,2.3rem);font-weight:800;line-height:1.1;letter-spacing:-.03em;margin-bottom:12px}
+.hero h1 em{font-style:normal;color:var(--blue)}
+.hero p{font-size:.88rem;color:var(--text2);line-height:1.75;margin-bottom:22px}
+.hero-btns{display:flex;gap:9px;flex-wrap:wrap}
+.stat-bar{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--border);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;margin-top:24px}
+.stat-cell{background:var(--surface);padding:12px 10px;text-align:center}
+.stat-val{font-size:1.4rem;font-weight:800;color:var(--blue);line-height:1}
+.stat-lbl{font-size:.63rem;color:var(--text3);margin-top:2px;text-transform:uppercase;letter-spacing:.04em}
+.hero-visual{background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:18px}
+.vis-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.vis-hdr h3{font-size:.83rem;font-weight:700}
+.vis-4{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:11px}
+.vm{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:10px}
+.vm-val{font-size:1.15rem;font-weight:800}.vm-val.g{color:var(--green)}
+.vm-lbl{font-size:.63rem;color:var(--text3)}
+.mbar-row{display:flex;flex-direction:column;gap:5px}
+.mbar-item{display:flex;align-items:center;gap:7px;font-size:.7rem;color:var(--text2)}
+.mbar-track{flex:1;height:4px;background:var(--border);border-radius:3px;overflow:hidden}
+.mbar-fill{height:100%;border-radius:3px;background:var(--blue)}
+.mbar-pct{font-size:.67rem;font-weight:700;width:26px;text-align:right}
+
+/* KIOSK */
+.ktabs{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:14px}
+.ktab-btn{padding:6px 13px;border-radius:7px;font-size:.78rem;font-weight:600;cursor:pointer;border:1.5px solid var(--border);background:var(--surface);color:var(--text2);transition:all .15s;font-family:'Plus Jakarta Sans',sans-serif}
+.ktab-btn.active{background:var(--blue);color:#fff;border-color:var(--blue)}
+.kscreen{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:28px 22px;min-height:320px;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;box-shadow:var(--shadow)}
+.kscreen.active{display:flex}
+
+/* ADMIN TABS */
+.tab-bar{display:flex;gap:0;border-bottom:2px solid var(--border);margin-bottom:20px;overflow-x:auto}
+.tab-item{padding:9px 16px;font-size:.81rem;font-weight:600;color:var(--text3);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-2px;transition:all .15s;white-space:nowrap}
+.tab-item.active{color:var(--blue);border-bottom-color:var(--blue)}
+
+/* FIELD CONFIG */
+.field-config-row{display:flex;align-items:center;gap:8px;padding:7px 14px;border-bottom:1px solid var(--border);font-size:.81rem}
+.field-config-row:last-child{border-bottom:none}
+.field-config-row:hover{background:var(--bg)}
+.field-config-row .fname{flex:1;font-weight:600}
+.field-config-row .fsec{font-size:.7rem;color:var(--text3);flex:0 0 100px}
+.toggle-group{display:flex;gap:3px}
+.tog-btn{padding:3px 8px;border-radius:5px;font-size:.67rem;font-weight:700;cursor:pointer;border:1.5px solid var(--border);background:var(--surface);color:var(--text3);transition:all .1s;font-family:'Plus Jakarta Sans',sans-serif}
+.tog-btn.basic.active{background:var(--blue-lt);color:var(--blue);border-color:var(--blue)}
+.tog-btn.mandatory.active{background:var(--red-lt);color:var(--red);border-color:var(--red)}
+.tog-btn.optional.active{background:var(--green-lt);color:var(--green);border-color:var(--green-bd)}
+.tog-btn.hidden.active{background:var(--bg);color:var(--text3);border-color:var(--border)}
+
+/* ACCORDION */
+.acc-head{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;cursor:pointer;background:var(--bg);border-radius:8px;margin-bottom:3px;font-size:.82rem;font-weight:700;user-select:none;border:1px solid var(--border)}
+.acc-head:hover{background:#E8EDF4}
+.acc-body{display:none;padding:2px 0 10px}
+.acc-body.open{display:block}
+
+/* DETAIL VIEW */
+.detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px}
+.detail-row{padding:5px 0;border-bottom:1px solid var(--border);font-size:.81rem}
+.detail-row:last-child{border-bottom:none}
+.detail-lbl{font-size:.68rem;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.detail-val{font-weight:600;margin-top:1px}
+
+/* PERSON AVATAR in table */
+.tbl-avatar{width:32px;height:32px;border-radius:50%;object-fit:cover;border:2px solid var(--border);flex-shrink:0}
+.tbl-avatar-ph{width:32px;height:32px;border-radius:50%;background:var(--blue-lt);display:inline-flex;align-items:center;justify-content:center;font-size:.9rem;flex-shrink:0}
+.tbl-name-cell{display:flex;align-items:center;gap:8px}
+
+/* DB BADGE */
+.db-badge{display:inline-flex;align-items:center;gap:5px;font-size:.71rem;color:var(--teal);padding:3px 10px;background:var(--teal-lt);border-radius:20px;border:1px solid var(--teal);font-weight:600}
+.db-dot{width:6px;height:6px;border-radius:50%;background:var(--green);animation:blink 2s infinite}
+
+/* IMPORT DROP ZONE */
+.drop-zone{border:2px dashed var(--border);border-radius:10px;padding:28px;text-align:center;cursor:pointer;transition:all .2s;background:var(--bg)}
+.drop-zone:hover,.drop-zone.drag-over{border-color:var(--blue);background:var(--blue-lt)}
+.drop-zone.has-file{border-color:var(--green);border-style:solid;background:var(--green-lt)}
+
+/* REG TYPE SELECTOR */
+.reg-type-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:20px}
+.reg-type-card{background:var(--surface);border:2px solid var(--border);border-radius:10px;padding:16px;text-align:center;cursor:pointer;transition:all .18s}
+.reg-type-card:hover{border-color:var(--blue)}
+.reg-type-card.selected{border-color:var(--blue);background:var(--blue-lt)}
+.reg-type-card .rtc-icon{font-size:1.8rem;margin-bottom:8px}
+.reg-type-card .rtc-title{font-size:.84rem;font-weight:800;margin-bottom:4px}
+.reg-type-card .rtc-desc{font-size:.72rem;color:var(--text2);line-height:1.4}
+
+/* FLOW INDICATOR */
+.flow-banner{background:var(--blue-lt);border:1px solid var(--blue);border-radius:8px;padding:10px 14px;font-size:.78rem;color:var(--blue);display:flex;align-items:center;gap:8px;margin-bottom:16px}
+
+/* RESPONSIVE */
+@media(max-width:700px){
+  .hero-grid,.frow,.frow3,.grid-2,.grid-4,.grid-3,.reg-type-grid{grid-template-columns:1fr}
+  .stat-bar{grid-template-columns:repeat(2,1fr)}
+  .floor-grid{grid-template-columns:repeat(3,1fr)}
+  .dash-row{grid-template-columns:1fr}
+  .detail-grid{grid-template-columns:1fr}
+}
+.dash-row{display:grid;grid-template-columns:2fr 1fr;gap:14px}
+
+/* PRINT */
+@media print{
+  .nav,.no-print{display:none!important}
+  body{background:#fff}
+  .page{display:block!important;padding-top:0}
+  .card{box-shadow:none;border:1px solid #ccc}
+  .btn{display:none!important}
+  @page{margin:1.5cm}
+}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav class="nav">
+  <div class="nav-brand">Event<span>Kiosk</span> <span style="font-size:.62rem;color:var(--text3);font-weight:500">PNG</span></div>
+  <div class="nav-scroll">
+    <button class="ntab active" onclick="go('home',this)">🏠 Home</button>
+    <button class="ntab" onclick="go('register',this)">📋 Register</button>
+    <button class="ntab" onclick="go('registry',this)">🪪 Registry</button>
+    <button class="ntab" onclick="go('expo',this)">🏪 Expo Booths</button>
+    <button class="ntab" onclick="go('dashboard',this)">📊 Dashboard</button>
+    <button class="ntab" onclick="go('admin',this)">⚙️ Admin</button>
+  </div>
+  <button class="nav-demo" onclick="go('register',getTab(1))">Register →</button>
+</nav>
+
+<!-- ══ HOME ══ -->
+<div class="page active" id="page-home">
+  <div class="hero-band">
+    <div class="hero-inner">
+      <div class="hero-grid">
+        <div>
+          <div class="hero-tag">🇵🇬 Papua New Guinea Event Platform</div>
+          <h1 class="hero">The Complete <em>Event Operating</em> System</h1>
+          <p>One unified registry for all registrations — events, walk-ins, and full national registry — with QR badges, expo booth management, and real-time analytics.</p>
+          <div class="hero-btns">
+            <button class="btn btn-primary" onclick="go('register',getTab(1))">Register Now →</button>
+            <button class="btn btn-outline" onclick="go('registry',getTab(2))">View Registry</button>
+          </div>
+          <div class="stat-bar">
+            <div class="stat-cell"><div class="stat-val" id="home-total">0</div><div class="stat-lbl">Registered</div></div>
+            <div class="stat-cell"><div class="stat-val">QR</div><div class="stat-lbl">Badge System</div></div>
+            <div class="stat-cell"><div class="stat-val">NID</div><div class="stat-lbl">Registry</div></div>
+            <div class="stat-cell"><div class="stat-val">PNG</div><div class="stat-lbl">Local</div></div>
+          </div>
+        </div>
+        <div class="hero-visual">
+          <div class="vis-hdr"><h3>Live Data</h3><span class="pill pill-green">● Live</span></div>
+          <div class="vis-4">
+            <div class="vm"><div class="vm-val" id="home-vm1">0</div><div class="vm-lbl">Total Persons</div></div>
+            <div class="vm"><div class="vm-val g" id="home-vm2">0</div><div class="vm-lbl">Checked In</div></div>
+            <div class="vm"><div class="vm-val" id="home-vm3">0</div><div class="vm-lbl">Pre-Reg</div></div>
+            <div class="vm"><div class="vm-val" id="home-vm4">0</div><div class="vm-lbl">Full Registry</div></div>
+          </div>
+          <div class="mbar-row">
+            <div class="mbar-item">Pre-Reg <div class="mbar-track"><div class="mbar-fill" id="home-bar1" style="width:0%"></div></div><span class="mbar-pct" id="home-pct1">0%</span></div>
+            <div class="mbar-item">Walk-In <div class="mbar-track"><div class="mbar-fill" id="home-bar2" style="width:0%;background:var(--green)"></div></div><span class="mbar-pct" id="home-pct2">0%</span></div>
+            <div class="mbar-item">Full Registry <div class="mbar-track"><div class="mbar-fill" id="home-bar3" style="width:0%;background:var(--teal)"></div></div><span class="mbar-pct" id="home-pct3">0%</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="wrap">
+    <div class="grid-3">
+      <div class="card cp" style="cursor:pointer" onclick="go('register',getTab(1));setRegType('event')">
+        <div style="font-size:1.8rem;margin-bottom:9px">📋</div>
+        <div style="font-size:.94rem;font-weight:800;margin-bottom:5px">Event Registration</div>
+        <div style="font-size:.81rem;color:var(--text2);line-height:1.6">Quick pre-registration or walk-in for event attendance. QR badge issued instantly.</div>
+        <div style="margin-top:12px"><span class="pill pill-blue">Basic fields only →</span></div>
+      </div>
+      <div class="card cp" style="cursor:pointer" onclick="go('register',getTab(1));setRegType('full')">
+        <div style="font-size:1.8rem;margin-bottom:9px">🪪</div>
+        <div style="font-size:.94rem;font-weight:800;margin-bottom:5px">Full Registry</div>
+        <div style="font-size:.81rem;color:var(--text2);line-height:1.6">Complete national registry with NID, parents, address, and civil details. All data in ChromaDB.</div>
+        <div style="margin-top:12px"><span class="pill pill-teal">All fields →</span></div>
+      </div>
+      <div class="card cp" style="cursor:pointer" onclick="go('expo',getTab(3))">
+        <div style="font-size:1.8rem;margin-bottom:9px">🏪</div>
+        <div style="font-size:.94rem;font-weight:800;margin-bottom:5px">Expo Booths</div>
+        <div style="font-size:.81rem;color:var(--text2);line-height:1.6">Interactive floor plan, booth booking, invoicing and payment tracking.</div>
+        <div style="margin-top:12px"><span class="pill pill-blue">View Map →</span></div>
+      </div>
+    </div>
+    <div style="background:var(--teal-lt);border:1px solid var(--teal);border-radius:10px;padding:12px 16px;font-size:.8rem;color:var(--teal);display:flex;align-items:center;gap:10px;margin-top:14px">
+      <span style="font-size:1.1rem">🗄️</span>
+      <div><b>Single Source of Truth:</b> All registrations (event, walk-in, full registry) are stored in one unified ChromaDB. Export/Import as Excel with photo links.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ REGISTER (unified pre-reg + walk-in + full registry) ══ -->
+<div class="page" id="page-register">
+  <div class="wrap">
+    <div class="ph">
+      <div class="badge">Registration</div>
+      <h1>Person Registration</h1>
+      <p>Choose the registration type. All data is saved to the unified ChromaDB registry.</p>
+    </div>
+
+    <!-- Type Selector -->
+    <div class="reg-type-grid" id="reg-type-selector">
+      <div class="reg-type-card selected" id="rtc-event" onclick="setRegType('event')">
+        <div class="rtc-icon">📋</div>
+        <div class="rtc-title">Event / Pre-Reg</div>
+        <div class="rtc-desc">Basic details + QR badge. Fast check-in at event.</div>
+      </div>
+      <div class="reg-type-card" id="rtc-walkin" onclick="setRegType('walkin')">
+        <div class="rtc-icon">🖥️</div>
+        <div class="rtc-title">Walk-In Kiosk</div>
+        <div class="rtc-desc">On-site same-day registration. Badge prints instantly.</div>
+      </div>
+      <div class="reg-type-card" id="rtc-full" onclick="setRegType('full')">
+        <div class="rtc-icon">🪪</div>
+        <div class="rtc-title">Full Registry</div>
+        <div class="rtc-desc">Complete NID + parents + civil details.</div>
+      </div>
+    </div>
+
+    <!-- Steps -->
+    <div class="steps-bar" id="reg-steps">
+      <div class="step-seg active" id="seg-1"><span class="snum">1</span>Identity</div>
+      <div class="step-seg" id="seg-2"><span class="snum">2</span>Details</div>
+      <div class="step-seg" id="seg-3"><span class="snum">3</span>Photo</div>
+      <div class="step-seg" id="seg-4"><span class="snum">4</span>Confirm</div>
+      <div class="step-seg" id="seg-5"><span class="snum">5</span>QR / Done</div>
+    </div>
+
+    <!-- STEP 1: Core Identity (all types) -->
+    <div id="reg-step-1">
+      <div class="card cp" style="max-width:640px">
+        <div class="flow-banner">📋 <span id="step1-banner">Event Registration — Basic details for QR badge and check-in</span></div>
+        <h3 style="font-size:.95rem;font-weight:800;margin-bottom:16px">Core Identity</h3>
+        <div class="frow">
+          <div class="fg"><label>Given Name(s) <span class="req">*</span></label><input id="r-given" type="text" placeholder="First / Given names" maxlength="45"/><div class="err-msg">Required</div></div>
+          <div class="fg"><label>Family Name <span class="req">*</span></label><input id="r-family" type="text" placeholder="Surname / Family name" maxlength="35"/><div class="err-msg">Required</div></div>
+        </div>
+        <div class="frow">
+          <div class="fg"><label>Date of Birth</label><input id="r-dob" type="date"/></div>
+          <div class="fg"><label>Gender</label>
+            <select id="r-gender"><option value="">— Select —</option><option>Male</option><option>Female</option><option>Other</option></select>
+          </div>
+        </div>
+        <div class="frow">
+          <div class="fg"><label>Email Address</label><input id="r-email" type="email" placeholder="you@example.com"/></div>
+          <div class="fg"><label>Phone / WhatsApp</label><input id="r-phone" type="tel" placeholder="+675 XXX XXXX"/></div>
+        </div>
+        <!-- Event-only fields -->
+        <div id="event-only-fields">
+          <div class="fg"><label>Organisation / Company <span class="req">*</span></label><input id="r-org" type="text" placeholder="Your company or agency"/><div class="err-msg">Required</div></div>
+          <div class="frow">
+            <div class="fg"><label>Job Title</label><input id="r-title" type="text" placeholder="e.g. Senior Manager"/></div>
+            <div class="fg"><label>Event Category <span class="req">*</span></label>
+              <select id="r-cat"><option value="">— Select —</option><option>Corporate</option><option>Government</option><option>Exhibitor</option><option>Speaker</option><option>Media</option><option>NGO / Development</option><option>General Public</option></select>
+              <div class="err-msg">Required</div>
+            </div>
+          </div>
+          <div class="fg"><label>Dietary Requirements</label>
+            <select id="r-diet"><option value="">No preference</option><option>Vegetarian</option><option>Vegan</option><option>Halal</option><option>Gluten-Free</option><option>Other</option></select>
+          </div>
+        </div>
+        <!-- Full registry extra identity fields -->
+        <div id="full-only-fields" style="display:none">
+          <div class="frow">
+            <div class="fg"><label>Nationality</label><input id="r-nationality" type="text" placeholder="e.g. Papua New Guinean" maxlength="30"/></div>
+            <div class="fg"><label>Place of Birth</label><input id="r-pob" type="text" placeholder="Town or village" maxlength="40"/></div>
+          </div>
+          <div class="frow">
+            <div class="fg"><label>Occupation</label><input id="r-occupation" type="text" maxlength="35"/></div>
+            <div class="fg"><label>Denomination</label><input id="r-denomination" type="text" maxlength="30"/></div>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:4px">
+          <button class="btn btn-primary" onclick="step1Next()">Next →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- STEP 2: Location + Extended Details -->
+    <div id="reg-step-2" style="display:none">
+      <div class="card cp" style="max-width:640px">
+        <!-- Event type shows minimal, Full shows all -->
+        <div id="step2-event">
+          <div class="flow-banner">📋 Address &amp; location for event records</div>
+          <div class="frow">
+            <div class="fg"><label>Country</label><input id="r-country-ev" type="text" value="Papua New Guinea" maxlength="25"/></div>
+            <div class="fg"><label>Province/State</label><input id="r-province-ev" type="text" maxlength="30"/></div>
+          </div>
+          <div class="fg"><label>District / LLG / Village</label><input id="r-loc-ev" type="text" placeholder="Optional location details"/></div>
+        </div>
+        <div id="step2-full" style="display:none">
+          <div class="flow-banner">🪪 Location details for full civil registry</div>
+          <div class="sec-divider">A. Location — Applicant</div>
+          <div class="frow">
+            <div class="fg"><label>Country <span class="req">*</span></label><input id="r-country" type="text" value="Papua New Guinea" maxlength="25"/></div>
+            <div class="fg"><label>Province/State <span class="req">*</span></label><input id="r-province" type="text" maxlength="30"/></div>
+          </div>
+          <div class="frow3">
+            <div class="fg"><label>District</label><input id="r-district" type="text" maxlength="30"/></div>
+            <div class="fg"><label>LLG</label><input id="r-llg" type="text" maxlength="30"/></div>
+            <div class="fg"><label>Ward</label><input id="r-ward" type="text" maxlength="20"/></div>
+          </div>
+          <div class="frow">
+            <div class="fg"><label>Village/Town</label><input id="r-village" type="text" maxlength="35"/></div>
+            <div class="fg"><label>Tribe</label><input id="r-tribe" type="text" maxlength="30"/></div>
+          </div>
+          <div class="fg"><label>Clan</label><input id="r-clan" type="text" maxlength="30"/></div>
+
+          <div class="sec-divider">B. Parents — Mother</div>
+          <div class="frow">
+            <div class="fg"><label>Mother NID No.</label><input id="r-m-nid" type="text" maxlength="20"/></div>
+            <div class="fg"><label>Mother Given Name(s)</label><input id="r-m-given" type="text" maxlength="40"/></div>
+          </div>
+          <div class="frow">
+            <div class="fg"><label>Mother Family Name</label><input id="r-m-family" type="text" maxlength="35"/></div>
+            <div class="fg"><label>Mother Residential Address</label><input id="r-m-address" type="text" maxlength="100"/></div>
+          </div>
+
+          <div class="sec-divider">B. Parents — Father</div>
+          <div class="frow">
+            <div class="fg"><label>Father NID No.</label><input id="r-f-nid" type="text" maxlength="20"/></div>
+            <div class="fg"><label>Father Given Name(s)</label><input id="r-f-given" type="text" maxlength="40"/></div>
+          </div>
+          <div class="frow">
+            <div class="fg"><label>Father Family Name</label><input id="r-f-family" type="text" maxlength="35"/></div>
+            <div class="fg"><label>Father Residential Address</label><input id="r-f-address" type="text" maxlength="100"/></div>
+          </div>
+
+          <div class="sec-divider">B. Parents — Marriage</div>
+          <div class="frow">
+            <div class="fg"><label>Province of Marriage</label><input id="r-mar-prov" type="text" maxlength="30"/></div>
+            <div class="fg"><label>Type of Marriage</label>
+              <select id="r-mar-type"><option value="">— Select —</option><option>Civil</option><option>Customary</option><option>Defacto</option></select>
+            </div>
+          </div>
+          <div class="frow">
+            <div class="fg"><label>Date of Marriage</label><input id="r-mar-date" type="date"/></div>
+            <div class="fg"><label>Marriage Reg. No.</label><input id="r-mar-regno" type="text" maxlength="25"/></div>
+          </div>
+
+          <div class="sec-divider">C. National ID Card (18+ only)</div>
+          <div class="frow">
+            <div class="fg"><label>NID Place of Origin</label><input id="r-nid-origin" type="text" maxlength="40"/></div>
+            <div class="fg"><label>NID Province</label><input id="r-nid-prov" type="text" maxlength="30"/></div>
+          </div>
+          <div class="frow3">
+            <div class="fg"><label>NID District</label><input id="r-nid-dist" type="text" maxlength="30"/></div>
+            <div class="fg"><label>NID LLG</label><input id="r-nid-llg" type="text" maxlength="30"/></div>
+            <div class="fg"><label>NID Ward</label><input id="r-nid-ward" type="text" maxlength="20"/></div>
+          </div>
+          <div class="frow">
+            <div class="fg"><label>NID Village/Town</label><input id="r-nid-village" type="text" maxlength="35"/></div>
+            <div class="fg"><label>NID Tribe</label><input id="r-nid-tribe" type="text" maxlength="30"/></div>
+          </div>
+          <div class="fg"><label>NID Clan</label><input id="r-nid-clan" type="text" maxlength="30"/></div>
+          <div class="fg"><label>Current Residential Address</label><textarea id="r-nid-address" maxlength="100" style="min-height:60px"></textarea></div>
+          <div class="frow">
+            <div class="fg"><label>Marital Status</label>
+              <select id="r-marital"><option value="">— Select —</option><option>Never Married</option><option>Married</option><option>Separated</option><option>Divorced</option><option>Widow/Widower</option></select>
+            </div>
+            <div class="fg"><label>Maiden Name (Married Women)</label><input id="r-maiden" type="text" maxlength="35"/></div>
+          </div>
+          <div class="frow">
+            <div class="fg"><label>Education</label>
+              <select id="r-education"><option value="">— Select —</option><option>Never Attended School</option><option>Elementary</option><option>Primary</option><option>Secondary</option><option>Tertiary</option><option>Others</option></select>
+            </div>
+            <div class="fg"><label>NID Occupation</label><input id="r-nid-occ" type="text" maxlength="35"/></div>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <button class="btn btn-ghost btn-sm" onclick="showRegStep(1)">← Back</button>
+          <button class="btn btn-primary" onclick="step2Next()">Next: Photo →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- STEP 3: Photo -->
+    <div id="reg-step-3" style="display:none">
+      <div class="card cp" style="max-width:500px">
+        <div class="flow-banner">📷 Photo is stored with your record and linked in Excel exports</div>
+        <h3 style="font-size:.95rem;font-weight:800;margin-bottom:14px">ID / Passport Photo</h3>
+        <div class="photo-area" id="photo-drop" onclick="document.getElementById('photo-input').click()">
+          <img id="photo-preview-img" class="photo-preview" style="display:none" src="" alt="Preview"/>
+          <div id="photo-placeholder">
+            <div style="font-size:1.8rem;margin-bottom:6px">📷</div>
+            <div style="font-size:.83rem;font-weight:600;margin-bottom:3px">Click to upload or drag &amp; drop</div>
+            <div style="font-size:.73rem;color:var(--text3)">JPG, PNG, WEBP · Max 5MB · Optional</div>
+          </div>
+        </div>
+        <input type="file" id="photo-input" accept="image/*" style="display:none" onchange="handlePhoto(this)"/>
+        <div style="display:flex;gap:8px;margin-top:16px">
+          <button class="btn btn-ghost btn-sm" onclick="showRegStep(2)">← Back</button>
+          <button class="btn btn-primary" onclick="showRegStep(4)">Next: Confirm →</button>
+          <button class="btn btn-ghost btn-sm" onclick="showRegStep(4)">Skip Photo</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- STEP 4: Confirm -->
+    <div id="reg-step-4" style="display:none">
+      <div class="card cp" style="max-width:640px">
+        <h3 style="font-size:.95rem;font-weight:800;margin-bottom:14px">Confirm Details</h3>
+        <div id="confirm-block" style="font-size:.83rem;line-height:2;color:var(--text2);background:var(--bg);border-radius:8px;padding:14px;margin-bottom:16px"></div>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-ghost btn-sm" onclick="showRegStep(3)">← Back</button>
+          <button class="btn btn-green" onclick="submitRegistration()">✓ Confirm &amp; Save to Registry</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- STEP 5: Done / QR -->
+    <div id="reg-step-5" style="display:none">
+      <div class="card cp" style="max-width:560px;text-align:center">
+        <div style="font-size:2rem;margin-bottom:6px">🎉</div>
+        <h2 style="font-size:1.05rem;font-weight:800;margin-bottom:5px">Saved to ChromaDB!</h2>
+        <p style="font-size:.83rem;color:var(--text2);margin-bottom:18px">Record stored in registry. QR code for event check-in below.</p>
+        <div class="qr-container">
+          <svg class="qr-svg" id="qr-output" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"></svg>
+          <div class="qr-name" id="qr-name"></div>
+          <div class="qr-sub" id="qr-sub"></div>
+          <div class="qr-id" id="qr-id-display"></div>
+        </div>
+        <div style="display:flex;gap:8px;justify-content:center;margin-top:14px;flex-wrap:wrap">
+          <button class="btn btn-outline btn-sm" onclick="printQR()">🖨️ Print QR</button>
+          <button class="btn btn-outline btn-sm" onclick="downloadQR()">⬇️ Download QR</button>
+          <button class="btn btn-ghost btn-sm" onclick="printEventBadgeFromQR()">🪪 Print Badge</button>
+          <button class="btn btn-primary btn-sm" onclick="resetRegistration()">Register Another →</button>
+        </div>
+        <div style="margin-top:12px;font-size:.78rem;color:var(--text3)" id="done-registry-link">
+          <a href="#" onclick="go('registry',getTab(2));return false" style="color:var(--teal);font-weight:600">View in Registry →</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ REGISTRY ══ -->
+<div class="page" id="page-registry">
+  <div class="wrap">
+    <div class="ph-row">
+      <div class="ph">
+        <div class="badge">Registry</div>
+        <h1>Person Registry</h1>
+        <p>All registrations in one place — events, walk-ins, and full civil registry. Unified ChromaDB source.</p>
+      </div>
+      <div class="btn-group no-print" style="align-items:flex-start;padding-top:8px">
+        <div class="db-badge"><span class="db-dot"></span>ChromaDB · <span id="db-total">0</span> records</div>
+        <button class="btn btn-ghost btn-sm" onclick="exportExcel()">📊 Export Excel</button>
+        <button class="btn btn-ghost btn-sm" onclick="exportCSVAll()">📄 Export CSV</button>
+        <button class="btn btn-outline btn-sm" onclick="triggerImport()">📥 Import Excel/CSV</button>
+        <button class="btn btn-primary btn-sm" onclick="go('register',getTab(1))">+ New Registration</button>
+      </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="card" style="margin-bottom:14px">
+      <div style="padding:12px 16px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <input type="text" id="registry-search" placeholder="Search name, ID, province, village…" style="flex:1;min-width:180px;padding:7px 11px;border:1.5px solid var(--border);border-radius:7px;font-size:.8rem;font-family:'Plus Jakarta Sans',sans-serif;outline:none" oninput="renderRegistryList(this.value)"/>
+        <select id="reg-type-filter" style="padding:7px 11px;border:1.5px solid var(--border);border-radius:7px;font-size:.8rem;font-family:'Plus Jakarta Sans',sans-serif;outline:none" onchange="renderRegistryList()">
+          <option value="">All Types</option>
+          <option value="Event">Event / Pre-Reg</option>
+          <option value="Walk-In">Walk-In</option>
+          <option value="Full">Full Registry</option>
+        </select>
+        <select id="reg-status-filter" style="padding:7px 11px;border:1.5px solid var(--border);border-radius:7px;font-size:.8rem;font-family:'Plus Jakarta Sans',sans-serif;outline:none" onchange="renderRegistryList()">
+          <option value="">All Statuses</option>
+          <option value="Registered">Registered</option>
+          <option value="Checked In">Checked In</option>
+        </select>
+        <button class="btn btn-ghost btn-sm" onclick="printRegistryList()">🖨️ Print List</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="table-wrap">
+        <table class="invoice-table" id="registry-table">
+          <thead><tr><th>#</th><th>Photo</th><th>Name</th><th>Type</th><th>DOB</th><th>Province</th><th>Status</th><th>Registered</th><th>Actions</th></tr></thead>
+          <tbody id="registry-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+    <input type="file" id="import-file-input" accept=".xlsx,.xls,.csv" style="display:none" onchange="handleImport(this)"/>
+  </div>
+</div>
+
+<!-- ══ EXPO BOOTHS ══ -->
+<div class="page" id="page-expo">
+  <div class="wrap">
+    <div class="ph">
+      <div class="badge">Expo Booths</div>
+      <h1>Interactive Floor Plan</h1>
+      <p>Select a booth or dinner table to book. Invoice generated automatically.</p>
+    </div>
+    <div style="display:flex;gap:9px;flex-wrap:wrap;margin-bottom:14px">
+      <div style="display:flex;align-items:center;gap:5px;font-size:.75rem"><div style="width:13px;height:13px;background:#fff;border:2px solid var(--border);border-radius:3px"></div>Available</div>
+      <div style="display:flex;align-items:center;gap:5px;font-size:.75rem"><div style="width:13px;height:13px;background:var(--blue-lt);border:2px solid var(--blue);border-radius:3px"></div>Selected</div>
+      <div style="display:flex;align-items:center;gap:5px;font-size:.75rem"><div style="width:13px;height:13px;background:var(--green-lt);border:2px solid var(--green-bd);border-radius:3px"></div>Paid</div>
+      <div style="display:flex;align-items:center;gap:5px;font-size:.75rem"><div style="width:13px;height:13px;background:var(--red-lt);border:2px solid var(--red-bd);border-radius:3px"></div>Reserved</div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 260px;gap:14px;align-items:start">
+      <div>
+        <div class="card" style="padding:13px;margin-bottom:11px">
+          <div style="font-size:.78rem;font-weight:700;margin-bottom:10px;color:var(--text2);text-transform:uppercase;letter-spacing:.04em">Hall A — Exhibition Floor</div>
+          <div style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:10px;text-align:center;margin-bottom:8px;font-size:.76rem;font-weight:700;color:var(--text3)">🎤 MAIN STAGE / PODIUM</div>
+          <div class="floor-grid" id="floor-plan"></div>
+        </div>
+        <div class="card" style="padding:13px">
+          <div style="font-size:.78rem;font-weight:700;margin-bottom:8px;color:var(--text2);text-transform:uppercase;letter-spacing:.04em">Hall B — Gala Dinner Tables</div>
+          <div class="floor-grid" id="dinner-tables" style="grid-template-columns:repeat(5,1fr)"></div>
+        </div>
+      </div>
+      <div style="position:sticky;top:calc(var(--nav-h) + 14px)">
+        <div class="card cp" id="booth-panel">
+          <div style="font-size:.88rem;font-weight:800;margin-bottom:12px">Booking Details</div>
+          <div id="booth-empty" style="text-align:center;padding:18px 0;color:var(--text3);font-size:.82rem"><div style="font-size:1.4rem;margin-bottom:6px">👆</div>Select a booth to begin.</div>
+          <div id="booth-selected" style="display:none">
+            <div style="background:var(--blue-lt);border-radius:8px;padding:11px;margin-bottom:13px">
+              <div style="font-size:.75rem;font-weight:700;color:var(--blue);margin-bottom:3px">Selected</div>
+              <div style="font-size:.98rem;font-weight:800" id="sel-booth-name"></div>
+              <div style="font-size:.78rem;color:var(--text2)" id="sel-booth-size"></div>
+              <div style="font-size:.88rem;font-weight:800;color:var(--blue);margin-top:5px" id="sel-booth-price"></div>
+            </div>
+            <div class="fg"><label>Company <span class="req">*</span></label><input id="b-company" type="text"/></div>
+            <div class="fg"><label>Contact <span class="req">*</span></label><input id="b-contact" type="text"/></div>
+            <div class="fg"><label>Email <span class="req">*</span></label><input id="b-email" type="email"/></div>
+            <div class="fg"><label>Phone</label><input id="b-phone" type="tel" placeholder="+675"/></div>
+            <button class="btn btn-primary btn-full" onclick="generateInvoice()">Generate Invoice →</button>
+          </div>
+        </div>
+        <div class="card cp" id="invoice-panel" style="display:none;margin-top:10px">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+            <div style="font-size:.88rem;font-weight:800">Invoice Generated</div>
+            <span class="pill pill-amber">Outstanding</span>
+          </div>
+          <div style="font-size:.7rem;color:var(--text3);margin-bottom:3px">Invoice #</div>
+          <div style="font-size:.88rem;font-weight:800;margin-bottom:9px" id="inv-number"></div>
+          <div id="inv-details" style="font-size:.78rem;color:var(--text2);line-height:1.8;margin-bottom:11px"></div>
+          <div style="background:var(--amber-lt);border-radius:7px;padding:9px;font-size:.76rem;color:var(--amber);margin-bottom:11px">📧 Invoice sent to exhibitor.</div>
+          <button class="btn btn-green btn-full" onclick="confirmPayment()">✓ Confirm Payment</button>
+        </div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:14px">
+      <div style="padding:14px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
+        <div style="font-size:.88rem;font-weight:800">Booth Invoice Register</div>
+        <span class="pill pill-blue" id="inv-count-pill">0 invoices</span>
+      </div>
+      <div class="table-wrap">
+        <table class="invoice-table">
+          <thead><tr><th>Booth</th><th>Exhibitor</th><th>Amount</th><th>Status</th><th>Action</th></tr></thead>
+          <tbody id="invoice-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ DASHBOARD ══ -->
+<div class="page" id="page-dashboard">
+  <div class="wrap">
+    <div class="ph-row">
+      <div class="ph">
+        <div class="badge">Dashboard</div>
+        <h1>Event Intelligence</h1>
+        <p>Live overview of registrations, check-ins, and booth activity.</p>
+      </div>
+      <div class="no-print"><button class="btn btn-ghost btn-sm" onclick="window.print()">🖨️ Print Dashboard</button></div>
+    </div>
+    <div class="grid-4" style="margin-bottom:14px">
+      <div class="kpi"><div class="kpi-lbl">Total in Registry</div><div class="kpi-val" id="kd-total">0</div><div class="kpi-sub up">All types combined</div></div>
+      <div class="kpi"><div class="kpi-lbl">Checked In</div><div class="kpi-val" id="kd-checkin">0</div><div class="kpi-sub up">At event today</div></div>
+      <div class="kpi"><div class="kpi-lbl">Booths Sold</div><div class="kpi-val" id="kd3">0</div><div class="kpi-sub up">of 24 available</div></div>
+      <div class="kpi"><div class="kpi-lbl">Revenue (PGK)</div><div class="kpi-val" id="kd4">0</div><div class="kpi-sub up">Confirmed paid</div></div>
+    </div>
+    <div class="grid-2" style="margin-bottom:14px">
+      <div class="card cp">
+        <div style="font-size:.83rem;font-weight:700;margin-bottom:12px">Registration Breakdown</div>
+        <div id="dash-breakdown"></div>
+      </div>
+      <div class="card cp">
+        <div style="font-size:.83rem;font-weight:700;margin-bottom:12px">Booth Status</div>
+        <div style="display:flex;gap:7px;flex-wrap:wrap">
+          <div style="flex:1;background:var(--green-lt);border-radius:8px;padding:11px;text-align:center;min-width:55px"><div style="font-size:1.25rem;font-weight:800;color:var(--green)" id="dash-paid-booths">0</div><div style="font-size:.67rem;color:var(--green)">Paid</div></div>
+          <div style="flex:1;background:var(--amber-lt);border-radius:8px;padding:11px;text-align:center;min-width:55px"><div style="font-size:1.25rem;font-weight:800;color:var(--amber)" id="dash-out-booths">0</div><div style="font-size:.67rem;color:var(--amber)">Outstanding</div></div>
+          <div style="flex:1;background:var(--bg);border-radius:8px;padding:11px;text-align:center;border:1px solid var(--border);min-width:55px"><div style="font-size:1.25rem;font-weight:800" id="dash-avail-booths">24</div><div style="font-size:.67rem;color:var(--text3)">Available</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="dash-row">
+      <div class="card cp">
+        <div style="font-size:.84rem;font-weight:700;margin-bottom:12px">Hourly Activity</div>
+        <div class="chart-area" id="dash-chart"></div>
+        <div style="display:flex;gap:12px;margin-top:7px">
+          <div style="display:flex;align-items:center;gap:4px;font-size:.71rem;color:var(--text2)"><div style="width:8px;height:8px;background:var(--blue);border-radius:2px"></div>Pre-Reg</div>
+          <div style="display:flex;align-items:center;gap:4px;font-size:.71rem;color:var(--text2)"><div style="width:8px;height:8px;background:var(--green);border-radius:2px"></div>Walk-In</div>
+          <div style="display:flex;align-items:center;gap:4px;font-size:.71rem;color:var(--text2)"><div style="width:8px;height:8px;background:#93C5FD;border-radius:2px"></div>Leads</div>
+        </div>
+      </div>
+      <div class="card cp">
+        <div style="font-size:.84rem;font-weight:700;margin-bottom:10px">Live Activity</div>
+        <div id="dash-activity"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ ADMIN ══ -->
+<div class="page" id="page-admin">
+  <div class="wrap">
+    <div class="ph">
+      <div class="badge">Admin Panel</div>
+      <h1>Super Admin</h1>
+      <p>Manage field configuration, registrations, payments, and data operations.</p>
+    </div>
+    <div class="tab-bar">
+      <div class="tab-item active" onclick="adminTab('registrants',this)">📋 Registrants</div>
+      <div class="tab-item" onclick="adminTab('fieldconfig',this)">⚙️ Field Config</div>
+      <div class="tab-item" onclick="adminTab('booths',this)">🏪 Booths</div>
+      <div class="tab-item" onclick="adminTab('data',this)">🗄️ Data Management</div>
+    </div>
+
+    <!-- Registrants -->
+    <div id="at-registrants">
+      <div class="card cp" style="background:var(--amber-lt);border-color:var(--amber-bd);margin-bottom:14px">
+        <div style="font-size:.83rem;font-weight:700;color:var(--amber);margin-bottom:7px">🔔 Notifications</div>
+        <div style="display:flex;flex-direction:column;gap:5px">
+          <div style="font-size:.79rem;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:5px"><span>📄 Invoice #INV-0042 — Booth B-07 (K 3,500)</span><button class="btn btn-sm btn-green" onclick="adminConfirmPayment('INV-0042','B-07')">Confirm</button></div>
+          <div style="font-size:.79rem;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:5px"><span>⚠️ Kiosk #3 — Paper supply low</span><button class="btn btn-sm btn-ghost" onclick="showToast('Team notified ✓','green')">Notify</button></div>
+        </div>
+      </div>
+      <div class="card" style="margin-bottom:14px">
+        <div style="padding:13px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
+          <div style="font-size:.88rem;font-weight:800">All Registrants <span class="pill pill-teal" id="admin-reg-count">0</span></div>
+          <div style="display:flex;gap:7px;flex-wrap:wrap">
+            <input type="text" placeholder="Search…" style="padding:6px 11px;border:1.5px solid var(--border);border-radius:7px;font-size:.77rem;font-family:'Plus Jakarta Sans',sans-serif;outline:none" oninput="renderAdminRegTable(this.value)"/>
+            <button class="btn btn-sm btn-ghost" onclick="exportExcel()">📊 Export Excel</button>
+            <button class="btn btn-sm btn-ghost" onclick="printRegistryList()">🖨️ Print</button>
+          </div>
+        </div>
+        <div class="table-wrap"><table class="invoice-table"><thead><tr><th>#</th><th>Photo</th><th>Name</th><th>Type</th><th>Province</th><th>Status</th><th>Actions</th></tr></thead><tbody id="admin-reg-tbody"></tbody></table></div>
+      </div>
+    </div>
+
+    <!-- Field Config -->
+    <div id="at-fieldconfig" style="display:none">
+      <div class="grid-2" style="margin-bottom:14px">
+        <div class="card cp" style="background:var(--blue-lt);border-color:var(--blue)">
+          <div style="font-size:.83rem;font-weight:700;color:var(--blue);margin-bottom:5px">ℹ️ Field Modes</div>
+          <div style="font-size:.77rem;color:var(--text2);line-height:1.7">
+            <b>Basic:</b> Events &amp; pre-reg forms only<br>
+            <b>Required:</b> All forms, must be filled<br>
+            <b>Optional:</b> Full registry only, not required<br>
+            <b>Hidden:</b> Not shown anywhere
+          </div>
+        </div>
+        <div class="card cp">
+          <div style="font-size:.83rem;font-weight:700;margin-bottom:9px">Quick Actions</div>
+          <div style="display:flex;flex-direction:column;gap:7px">
+            <button class="btn btn-ghost btn-sm" onclick="setAllFields('basic')">Set All → Basic</button>
+            <button class="btn btn-ghost btn-sm" onclick="setAllFields('optional')">Set All → Optional</button>
+            <button class="btn btn-primary btn-sm" onclick="showToast('Field config saved','green')">💾 Save Config</button>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div style="padding:13px 16px;border-bottom:1px solid var(--border);font-size:.88rem;font-weight:800">Registry Field Configuration</div>
+        <div id="field-config-container"></div>
+      </div>
+    </div>
+
+    <!-- Booths -->
+    <div id="at-booths" style="display:none">
+      <div class="card">
+        <div style="padding:13px 16px;border-bottom:1px solid var(--border);font-size:.88rem;font-weight:800">Booth Payment Status</div>
+        <div class="table-wrap"><table class="invoice-table"><thead><tr><th>Booth</th><th>Exhibitor</th><th>Invoice</th><th>Amount</th><th>Status</th><th>Action</th></tr></thead><tbody id="admin-booth-tbody"></tbody></table></div>
+      </div>
+    </div>
+
+    <!-- Data Management -->
+    <div id="at-data" style="display:none">
+      <div class="grid-2" style="margin-bottom:14px">
+        <div class="card cp">
+          <div style="font-size:.9rem;font-weight:800;margin-bottom:10px">📥 Import Data</div>
+          <p style="font-size:.81rem;color:var(--text2);margin-bottom:12px">Import Excel (.xlsx) or CSV files. Photos referenced as URLs will be linked. Supports exports from this system.</p>
+          <div class="drop-zone" id="admin-drop-zone" onclick="triggerImport()" ondragover="dzDrag(event,true)" ondragleave="dzDrag(event,false)" ondrop="dzDrop(event)">
+            <div style="font-size:1.6rem;margin-bottom:6px">📂</div>
+            <div style="font-size:.82rem;font-weight:600;margin-bottom:3px">Click or drag &amp; drop</div>
+            <div style="font-size:.72rem;color:var(--text3)">.xlsx or .csv files</div>
+          </div>
+          <div id="import-feedback" style="margin-top:10px;font-size:.78rem"></div>
+        </div>
+        <div class="card cp">
+          <div style="font-size:.9rem;font-weight:800;margin-bottom:10px">📤 Export Data</div>
+          <p style="font-size:.81rem;color:var(--text2);margin-bottom:12px">Export includes all registry fields. Photo column contains clickable data-URI links. Excel is the default format.</p>
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <button class="btn btn-primary" onclick="exportExcel()">📊 Export as Excel (.xlsx) — Default</button>
+            <button class="btn btn-ghost" onclick="exportCSVAll()">📄 Export as CSV</button>
+          </div>
+          <div style="margin-top:14px;background:var(--bg);border-radius:7px;padding:10px;font-size:.76rem;color:var(--text2)">
+            <b>Note on photos:</b> Excel exports include a "Photo Link" column. Click the link in Excel to view the photo. Photos are stored as data URIs.
+          </div>
+        </div>
+      </div>
+      <div class="card cp">
+        <div style="font-size:.9rem;font-weight:800;margin-bottom:10px">🗄️ ChromaDB Status</div>
+        <div style="background:var(--bg);border-radius:8px;padding:13px;font-family:monospace;font-size:.77rem;color:var(--text2);line-height:1.9" id="db-status-display">
+          Collection: unified_registry<br>
+          Mode: In-memory simulation (demo)<br>
+          Records: <span id="db-record-count">0</span><br>
+          Last modified: <span id="db-last-mod">—</span>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:12px">
+          <button class="btn btn-red btn-sm" onclick="clearAllData()">🗑️ Clear All Records</button>
+          <button class="btn btn-ghost btn-sm" onclick="loadSampleData()">🧪 Load Sample Data</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- GENERIC MODAL -->
+<div class="modal-bg" id="modal-bg" onclick="closeModalBg(event)">
+  <div class="modal"><div class="modal-head"><h3 id="modal-title"></h3><button class="modal-close" onclick="closeModal()">✕</button></div><div class="modal-body" id="modal-body"></div></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ═══════════════════════════════════════════════════════════════
+   UNIFIED CHROMADB — Single source of truth for ALL persons
+   Record shape:
+   {
+     _id, _type ('Event'|'Walk-In'|'Full'), _status ('Registered'|'Checked In'),
+     _createdAt, _updatedAt, _photo (base64 data URI),
+     givenNames, familyName, dateOfBirth, gender, email, phone,
+     org, jobTitle, eventCategory, dietary,        ← event/walkin fields
+     nationality, placeOfBirth, occupation, denomination,
+     country, province, district, llg, ward, villageTown, tribe, clan,
+     motherNID, motherGiven, motherFamily, motherAddress,
+     fatherNID, fatherGiven, fatherFamily, fatherAddress,
+     marriageProvince, marriageType, marriageDate, marriageRegNo,
+     nidOrigin, nidProvince, nidDistrict, nidLlg, nidWard,
+     nidVillageTown, nidTribe, nidClan, nidAddress,
+     maritalStatus, maidenName, education, nidOccupation
+   }
+═══════════════════════════════════════════════════════════════ */
+var DB = [];           // unified ChromaDB
+var DB_LAST = null;
+var STATE = {
+  invoices:[
+    {id:'INV-0035',booth:'A-02',exhibitor:'Digicel PNG',contact:'Tom Puli',amount:5000,status:'Paid'},
+    {id:'INV-0038',booth:'A-05',exhibitor:'BSP Bank',contact:'Rose Kapi',amount:5000,status:'Paid'},
+    {id:'INV-0041',booth:'B-03',exhibitor:'Oil Search',contact:'Mark Wama',amount:3500,status:'Outstanding'},
+  ],
+  selectedBooth:null,
+};
+var CUR_REG_TYPE = 'event'; // 'event' | 'walkin' | 'full'
+var LAST_SAVED_ID = null;
+var PENDING_PHOTO = null;
+
+/* ── DB OPS ── */
+function dbStore(rec){
+  var idx=DB.findIndex(function(r){return r._id===rec._id;});
+  if(idx>=0) DB[idx]=rec; else DB.push(rec);
+  DB_LAST=new Date();
+  refreshAllUI();
+}
+function dbDelete(id){DB=DB.filter(function(r){return r._id!==id;});DB_LAST=new Date();refreshAllUI();}
+function dbGet(id){return DB.find(function(r){return r._id===id;});}
+
+/* ── NAV ── */
+function getTab(n){return document.querySelectorAll('.ntab')[n];}
+function go(id,tabEl){
+  document.querySelectorAll('.page').forEach(function(p){p.classList.remove('active');});
+  document.querySelectorAll('.ntab').forEach(function(t){t.classList.remove('active');});
+  var pg=document.getElementById('page-'+id);
+  if(pg) pg.classList.add('active');
+  if(tabEl) tabEl.classList.add('active');
+  window.scrollTo({top:0,behavior:'smooth'});
+  if(id==='dashboard') initDashboard();
+  if(id==='expo') initFloorPlan();
+  if(id==='admin'){initAdmin();renderFieldConfig();}
+  if(id==='registry') renderRegistryList();
+  if(id==='home') refreshHomeStats();
+}
+
+/* ── TOAST & MODAL ── */
+var _tt;
+function showToast(msg,type){var t=document.getElementById('toast');t.textContent=msg;t.className='toast '+(type||'');t.classList.add('show');clearTimeout(_tt);_tt=setTimeout(function(){t.classList.remove('show');},3400);}
+function openModal(title,html){document.getElementById('modal-title').textContent=title;document.getElementById('modal-body').innerHTML=html;document.getElementById('modal-bg').classList.add('open');}
+function closeModalBg(e){if(e.target===document.getElementById('modal-bg')) closeModal();}
+function closeModal(){document.getElementById('modal-bg').classList.remove('open');}
+
+/* ══════════════════════════════════════════════════════
+   REGISTRATION FLOW
+══════════════════════════════════════════════════════ */
+function setRegType(type){
+  CUR_REG_TYPE=type;
+  ['event','walkin','full'].forEach(function(t){
+    var c=document.getElementById('rtc-'+t);
+    if(c) c.classList.toggle('selected',t===type);
+  });
+  var evOnly=document.getElementById('event-only-fields');
+  var fullOnly=document.getElementById('full-only-fields');
+  var bannerEl=document.getElementById('step1-banner');
+  var s2ev=document.getElementById('step2-event');
+  var s2full=document.getElementById('step2-full');
+  if(type==='event'){
+    if(evOnly) evOnly.style.display='block';
+    if(fullOnly) fullOnly.style.display='none';
+    if(bannerEl) bannerEl.textContent='Event Registration — Basic details for QR badge and check-in';
+    if(s2ev) s2ev.style.display='block';
+    if(s2full) s2full.style.display='none';
+  } else if(type==='walkin'){
+    if(evOnly) evOnly.style.display='block';
+    if(fullOnly) fullOnly.style.display='none';
+    if(bannerEl) bannerEl.textContent='Walk-In Kiosk — On-site same-day registration';
+    if(s2ev) s2ev.style.display='block';
+    if(s2full) s2full.style.display='none';
+  } else {
+    if(evOnly) evOnly.style.display='none';
+    if(fullOnly) fullOnly.style.display='block';
+    if(bannerEl) bannerEl.textContent='Full Registry — Complete NID, parents, and civil identity details';
+    if(s2ev) s2ev.style.display='none';
+    if(s2full) s2full.style.display='block';
+  }
+}
+
+function showRegStep(n){
+  for(var i=1;i<=5;i++){
+    var el=document.getElementById('reg-step-'+i);
+    if(el) el.style.display=(i===n)?'block':'none';
+    var seg=document.getElementById('seg-'+i);
+    if(seg){seg.className='step-seg';if(i<n) seg.className+=' done';else if(i===n) seg.className+=' active';}
+  }
+  if(n===4) buildConfirmBlock();
+}
+
+function step1Next(){
+  var ok=true;
+  function chk(id){var el=document.getElementById(id);if(!el||!el.value.trim()){if(el){el.classList.add('err');var fg=el.closest('.fg');if(fg) fg.classList.add('has-err');}ok=false;}else{if(el){el.classList.remove('err');var fg=el.closest('.fg');if(fg) fg.classList.remove('has-err');}}}
+  chk('r-given'); chk('r-family');
+  if(CUR_REG_TYPE==='event'||CUR_REG_TYPE==='walkin'){chk('r-org');chk('r-cat');}
+  if(ok) showRegStep(2);
+}
+
+function step2Next(){showRegStep(3);}
+
+function buildConfirmBlock(){
+  var r=gatherFormData();
+  var lines=[];
+  lines.push('<b>Type:</b> '+({event:'Event / Pre-Reg',walkin:'Walk-In',full:'Full Registry'}[CUR_REG_TYPE]||CUR_REG_TYPE));
+  lines.push('<b>Name:</b> '+(r.givenNames||'')+' '+(r.familyName||''));
+  if(r.dateOfBirth) lines.push('<b>DOB:</b> '+r.dateOfBirth);
+  if(r.email) lines.push('<b>Email:</b> '+r.email);
+  if(r.org) lines.push('<b>Org:</b> '+r.org+' · '+r.eventCategory);
+  if(r.province) lines.push('<b>Province:</b> '+r.province+(r.district?' · '+r.district:''));
+  if(r.motherGiven||r.fatherGiven) lines.push('<b>Parents:</b> '+(r.motherGiven||'—')+' / '+(r.fatherGiven||'—'));
+  if(PENDING_PHOTO) lines.push('<b>Photo:</b> ✅ Uploaded');
+  document.getElementById('confirm-block').innerHTML=lines.join('<br>');
+}
+
+function gatherFormData(){
+  function v(id){var el=document.getElementById(id);return el?el.value.trim():'';}
+  return {
+    givenNames:v('r-given'), familyName:v('r-family'),
+    dateOfBirth:v('r-dob'), gender:v('r-gender'),
+    email:v('r-email'), phone:v('r-phone'),
+    // event fields
+    org:v('r-org'), jobTitle:v('r-title'),
+    eventCategory:v('r-cat'), dietary:v('r-diet'),
+    // event location
+    country:v('r-country-ev')||v('r-country'),
+    province:v('r-province-ev')||v('r-province'),
+    locDetails:v('r-loc-ev'),
+    // full identity
+    nationality:v('r-nationality'), placeOfBirth:v('r-pob'),
+    occupation:v('r-occupation'), denomination:v('r-denomination'),
+    // full location
+    district:v('r-district'), llg:v('r-llg'), ward:v('r-ward'),
+    villageTown:v('r-village'), tribe:v('r-tribe'), clan:v('r-clan'),
+    // parents
+    motherNID:v('r-m-nid'), motherGiven:v('r-m-given'), motherFamily:v('r-m-family'), motherAddress:v('r-m-address'),
+    fatherNID:v('r-f-nid'), fatherGiven:v('r-f-given'), fatherFamily:v('r-f-family'), fatherAddress:v('r-f-address'),
+    marriageProvince:v('r-mar-prov'), marriageType:v('r-mar-type'),
+    marriageDate:v('r-mar-date'), marriageRegNo:v('r-mar-regno'),
+    // NID
+    nidOrigin:v('r-nid-origin'), nidProvince:v('r-nid-prov'),
+    nidDistrict:v('r-nid-dist'), nidLlg:v('r-nid-llg'), nidWard:v('r-nid-ward'),
+    nidVillageTown:v('r-nid-village'), nidTribe:v('r-nid-tribe'), nidClan:v('r-nid-clan'),
+    nidAddress:v('r-nid-address'), maritalStatus:v('r-marital'), maidenName:v('r-maiden'),
+    education:v('r-education'), nidOccupation:v('r-nid-occ'),
+  };
+}
+
+function submitRegistration(){
+  var data=gatherFormData();
+  var typeMap={event:'Event',walkin:'Walk-In',full:'Full'};
+  var id=(typeMap[CUR_REG_TYPE]||'REG').replace(/\s/,'')+'-'+String(Date.now()).slice(-7);
+  var record=Object.assign({},data,{
+    _id:id,
+    _type:typeMap[CUR_REG_TYPE]||'Event',
+    _status:(CUR_REG_TYPE==='walkin')?'Checked In':'Registered',
+    _createdAt:new Date().toISOString(),
+    _updatedAt:new Date().toISOString(),
+    _photo:PENDING_PHOTO||null,
+  });
+  dbStore(record);
+  LAST_SAVED_ID=id;
+  // Show done
+  document.getElementById('qr-name').textContent=(data.givenNames||'')+' '+(data.familyName||'');
+  document.getElementById('qr-sub').textContent=(data.org||data.province||'');
+  document.getElementById('qr-id-display').textContent=id;
+  drawQR('qr-output',id,'#1A56DB');
+  showRegStep(5);
+  showToast('Saved to ChromaDB: '+id,'green');
+}
+
+function handlePhoto(input){
+  var file=input.files[0];if(!file) return;
+  if(file.size>5*1024*1024){showToast('Photo too large (max 5MB)','red');return;}
+  var reader=new FileReader();
+  reader.onload=function(e){
+    PENDING_PHOTO=e.target.result;
+    var img=document.getElementById('photo-preview-img');
+    img.src=e.target.result;img.style.display='block';
+    document.getElementById('photo-placeholder').style.display='none';
+    document.getElementById('photo-drop').classList.add('has-photo');
+  };
+  reader.readAsDataURL(file);
+}
+
+function resetRegistration(){
+  PENDING_PHOTO=null;
+  // Reset all inputs
+  document.querySelectorAll('#page-register input,#page-register select,#page-register textarea').forEach(function(el){
+    if(el.type==='file') return;
+    el.value='';el.classList.remove('err');
+  });
+  document.querySelectorAll('#page-register .fg').forEach(function(f){f.classList.remove('has-err');});
+  var img=document.getElementById('photo-preview-img');
+  if(img){img.style.display='none';img.src='';}
+  var ph=document.getElementById('photo-placeholder');
+  if(ph) ph.style.display='block';
+  var drop=document.getElementById('photo-drop');
+  if(drop) drop.classList.remove('has-photo');
+  showRegStep(1);
+}
+
+/* ══════════════════════════════════════════════════════
+   REGISTRY LIST
+══════════════════════════════════════════════════════ */
+function renderRegistryList(search){
+  var tbody=document.getElementById('registry-tbody');
+  if(!tbody) return;
+  var q=(search||document.getElementById('registry-search')&&document.getElementById('registry-search').value||'').toLowerCase();
+  var tf=document.getElementById('reg-type-filter');
+  var sf=document.getElementById('reg-status-filter');
+  var typeF=tf?tf.value:'';
+  var statF=sf?sf.value:'';
+  var recs=DB.filter(function(r){
+    var matchQ=!q||(r.givenNames+' '+r.familyName+' '+r._id+' '+(r.province||'')+(r.villageTown||'')).toLowerCase().includes(q);
+    var matchT=!typeF||r._type===typeF;
+    var matchS=!statF||r._status===statF;
+    return matchQ&&matchT&&matchS;
+  });
+  if(!recs.length){
+    tbody.innerHTML='<tr><td colspan="9" style="text-align:center;color:var(--text3);padding:28px;font-size:.83rem">No records found. <a href="#" onclick="go(\'register\',getTab(1));return false" style="color:var(--blue)">Add a registration →</a></td></tr>';
+    return;
+  }
+  tbody.innerHTML='';
+  recs.forEach(function(r,i){
+    var typePill={Event:'pill-blue','Walk-In':'pill-green',Full:'pill-teal'}[r._type]||'pill-gray';
+    var statPill=r._status==='Checked In'?'pill-green':'pill-amber';
+    var photoCell=r._photo?
+      '<img class="tbl-avatar" src="'+r._photo+'" alt="Photo"/>':
+      '<div class="tbl-avatar-ph">👤</div>';
+    var created=r._createdAt?new Date(r._createdAt).toLocaleDateString():'—';
+    tbody.innerHTML+='<tr>'+
+      '<td style="color:var(--text3);font-size:.75rem">'+(i+1)+'</td>'+
+      '<td>'+photoCell+'</td>'+
+      '<td><div class="tbl-name-cell"><div><b style="font-size:.83rem">'+(r.givenNames||'')+' '+(r.familyName||'')+'</b><br><span style="font-size:.7rem;color:var(--text3)">'+r._id+'</span></div></div></td>'+
+      '<td><span class="pill '+typePill+'">'+r._type+'</span></td>'+
+      '<td style="font-size:.8rem">'+(r.dateOfBirth||'—')+'</td>'+
+      '<td style="font-size:.8rem">'+(r.province||r.nidProvince||'—')+'</td>'+
+      '<td><span class="pill '+statPill+'">'+r._status+'</span></td>'+
+      '<td style="font-size:.75rem;color:var(--text3)">'+created+'</td>'+
+      '<td style="white-space:nowrap">'+
+        '<button class="btn btn-xs btn-outline" onclick="viewRecord(\''+r._id+'\')">👁</button> '+
+        '<button class="btn btn-xs btn-ghost" onclick="editRecord(\''+r._id+'\')">✏️</button> '+
+        '<button class="btn btn-xs" style="background:var(--red-lt);color:var(--red);border:none;border-radius:5px;padding:3px 8px;cursor:pointer;font-size:.7rem" onclick="deleteRecord(\''+r._id+'\')">✕</button>'+
+      '</td>'+
+    '</tr>';
+  });
+  updateCounters();
+}
+
+function viewRecord(id){
+  var r=dbGet(id);if(!r) return;
+  var photoHtml=r._photo?'<img src="'+r._photo+'" style="width:80px;height:80px;border-radius:50%;object-fit:cover;border:3px solid var(--green-bd);display:block;margin-bottom:12px"/>':'';
+  var rows='';
+  var LABELS={
+    _type:'Registration Type',_status:'Status',givenNames:'Given Name(s)',familyName:'Family Name',
+    dateOfBirth:'Date of Birth',gender:'Gender',email:'Email',phone:'Phone',
+    org:'Organisation',jobTitle:'Job Title',eventCategory:'Event Category',dietary:'Dietary',
+    nationality:'Nationality',placeOfBirth:'Place of Birth',occupation:'Occupation',denomination:'Denomination',
+    country:'Country',province:'Province',district:'District',llg:'LLG',ward:'Ward',
+    villageTown:'Village/Town',tribe:'Tribe',clan:'Clan',
+    motherNID:'Mother NID',motherGiven:'Mother Given',motherFamily:'Mother Family',motherAddress:'Mother Address',
+    fatherNID:'Father NID',fatherGiven:'Father Given',fatherFamily:'Father Family',fatherAddress:'Father Address',
+    marriageProvince:'Marriage Province',marriageType:'Marriage Type',marriageDate:'Marriage Date',marriageRegNo:'Marriage Reg No',
+    nidOrigin:'NID Place of Origin',nidProvince:'NID Province',nidDistrict:'NID District',
+    maritalStatus:'Marital Status',maidenName:'Maiden Name',education:'Education',nidOccupation:'NID Occupation',
+    currentResAddress:'Residential Address',
+  };
+  Object.keys(LABELS).forEach(function(k){
+    if(r[k]&&k!=='_photo') rows+='<div class="detail-row"><div class="detail-lbl">'+LABELS[k]+'</div><div class="detail-val">'+r[k]+'</div></div>';
+  });
+  var html=photoHtml+'<div class="detail-grid">'+rows+'</div>'+
+    '<div style="display:flex;gap:8px;margin-top:14px;border-top:1px solid var(--border);padding-top:12px">'+
+    '<button class="btn btn-primary btn-sm" onclick="editRecord(\''+id+'\');closeModal()">✏️ Edit</button>'+
+    '<button class="btn btn-ghost btn-sm" onclick="printRecord(\''+id+'\')">🖨️ Print</button>'+
+    (r._status!=='Checked In'?'<button class="btn btn-green btn-sm" onclick="checkIn(\''+id+'\')">✓ Check In</button>':'')+
+    '<button class="btn btn-ghost btn-sm" onclick="closeModal()">Close</button>'+
+    '</div>';
+  openModal((r.givenNames||'')+' '+(r.familyName||''),html);
+}
+
+function editRecord(id){
+  var r=dbGet(id);if(!r) return;
+  // Open the registration page pre-filled
+  CUR_REG_TYPE=r._type==='Full'?'full':r._type==='Walk-In'?'walkin':'event';
+  setRegType(CUR_REG_TYPE);
+  // Set fields
+  function s(fid,val){var el=document.getElementById(fid);if(el&&val!==undefined) el.value=val||'';}
+  s('r-given',r.givenNames);s('r-family',r.familyName);s('r-dob',r.dateOfBirth);s('r-gender',r.gender);
+  s('r-email',r.email);s('r-phone',r.phone);s('r-org',r.org);s('r-title',r.jobTitle);
+  s('r-cat',r.eventCategory);s('r-diet',r.dietary);
+  s('r-nationality',r.nationality);s('r-pob',r.placeOfBirth);s('r-occupation',r.occupation);s('r-denomination',r.denomination);
+  s('r-country',r.country);s('r-province',r.province);s('r-district',r.district);
+  s('r-llg',r.llg);s('r-ward',r.ward);s('r-village',r.villageTown);s('r-tribe',r.tribe);s('r-clan',r.clan);
+  s('r-m-nid',r.motherNID);s('r-m-given',r.motherGiven);s('r-m-family',r.motherFamily);s('r-m-address',r.motherAddress);
+  s('r-f-nid',r.fatherNID);s('r-f-given',r.fatherGiven);s('r-f-family',r.fatherFamily);s('r-f-address',r.fatherAddress);
+  s('r-mar-prov',r.marriageProvince);s('r-mar-type',r.marriageType);s('r-mar-date',r.marriageDate);s('r-mar-regno',r.marriageRegNo);
+  s('r-nid-origin',r.nidOrigin);s('r-nid-prov',r.nidProvince);s('r-nid-dist',r.nidDistrict);
+  s('r-nid-llg',r.nidLlg);s('r-nid-ward',r.nidWard);s('r-nid-village',r.nidVillageTown);
+  s('r-nid-tribe',r.nidTribe);s('r-nid-clan',r.nidClan);s('r-nid-address',r.nidAddress);
+  s('r-marital',r.maritalStatus);s('r-maiden',r.maidenName);s('r-education',r.education);s('r-nid-occ',r.nidOccupation);
+  if(r._photo){PENDING_PHOTO=r._photo;var img=document.getElementById('photo-preview-img');if(img){img.src=r._photo;img.style.display='block';}}
+  // Override submit to update existing record
+  LAST_SAVED_ID=id;
+  // Patch submitRegistration to update
+  window._editingId=id;
+  closeModal();
+  go('register',getTab(1));
+  showRegStep(1);
+  showToast('Editing record: '+id,'amber');
+}
+
+// Override submit when editing
+var _origSubmit=null;
+function submitRegistration(){
+  var data=gatherFormData();
+  var id=window._editingId||(({event:'Event',walkin:'WI',full:'Full'}[CUR_REG_TYPE]||'REG')+'-'+String(Date.now()).slice(-7));
+  var existing=window._editingId?dbGet(window._editingId):null;
+  var record=Object.assign({},data,{
+    _id:id,
+    _type:{event:'Event',walkin:'Walk-In',full:'Full'}[CUR_REG_TYPE]||'Event',
+    _status:existing?existing._status:(CUR_REG_TYPE==='walkin'?'Checked In':'Registered'),
+    _createdAt:existing?existing._createdAt:new Date().toISOString(),
+    _updatedAt:new Date().toISOString(),
+    _photo:PENDING_PHOTO||(existing?existing._photo:null),
+  });
+  window._editingId=null;
+  dbStore(record);
+  LAST_SAVED_ID=id;
+  document.getElementById('qr-name').textContent=(data.givenNames||'')+' '+(data.familyName||'');
+  document.getElementById('qr-sub').textContent=(data.org||data.province||'');
+  document.getElementById('qr-id-display').textContent=id;
+  drawQR('qr-output',id,'#1A56DB');
+  showRegStep(5);
+  showToast('Saved to ChromaDB: '+id,'green');
+}
+
+function deleteRecord(id){
+  if(!confirm('Delete this record? Cannot be undone.')) return;
+  dbDelete(id);
+  renderRegistryList();
+  showToast('Record deleted.','amber');
+}
+
+function checkIn(id){
+  var r=dbGet(id);if(!r) return;
+  r._status='Checked In';r._updatedAt=new Date().toISOString();
+  dbStore(r);closeModal();renderRegistryList();
+  showToast('Checked in: '+(r.givenNames||'')+' '+(r.familyName||''),'green');
+}
+
+function printRecord(id){
+  var r=dbGet(id);if(!r) return;
+  var rows='';
+  var LABELS={givenNames:'Given Name(s)',familyName:'Family Name',dateOfBirth:'DOB',gender:'Gender',email:'Email',phone:'Phone',org:'Organisation',province:'Province',district:'District',tribe:'Tribe',clan:'Clan',nationality:'Nationality',maritalStatus:'Marital Status',education:'Education'};
+  Object.keys(LABELS).forEach(function(k){if(r[k]) rows+='<tr><td style="font-weight:600;padding:5px 10px;border:1px solid #ccc;background:#f8f8f8;font-size:11px">'+LABELS[k]+'</td><td style="padding:5px 10px;border:1px solid #ccc;font-size:11px">'+r[k]+'</td></tr>';});
+  var w=window.open('','_blank');
+  var photoHtml=r._photo?'<img src="'+r._photo+'" style="width:80px;height:80px;border-radius:50%;object-fit:cover;border:3px solid #ccc"/>':'';
+  w.document.write('<html><head><title>Record - '+r._id+'</title><style>body{font-family:Arial,sans-serif;padding:20px;color:#333}h2{font-size:15px;margin-bottom:3px}table{border-collapse:collapse;width:100%}@media print{button{display:none}}</style></head><body>'+
+    '<div style="display:flex;align-items:center;gap:14px;margin-bottom:14px">'+photoHtml+
+    '<div><h2>'+(r.givenNames||'')+' '+(r.familyName||'')+'</h2><p style="font-size:11px;color:#999">ID: '+r._id+' | Type: '+r._type+' | '+new Date(r._createdAt).toLocaleDateString()+'</p></div></div>'+
+    '<table>'+rows+'</table><br><button onclick="window.print()">🖨️ Print</button></body></html>');
+  w.document.close();
+}
+
+function printRegistryList(){
+  window.print();
+}
+
+/* ══════════════════════════════════════════════════════
+   EXCEL EXPORT (SheetJS) — DEFAULT
+══════════════════════════════════════════════════════ */
+var EXPORT_COLS=[
+  {key:'_id',label:'Record ID'},{key:'_type',label:'Type'},{key:'_status',label:'Status'},
+  {key:'givenNames',label:'Given Name(s)'},{key:'familyName',label:'Family Name (Surname)'},
+  {key:'dateOfBirth',label:'Date of Birth'},{key:'gender',label:'Gender'},
+  {key:'email',label:'Email'},{key:'phone',label:'Phone/WhatsApp'},
+  {key:'org',label:'Organisation'},{key:'jobTitle',label:'Job Title'},{key:'eventCategory',label:'Event Category'},{key:'dietary',label:'Dietary'},
+  {key:'nationality',label:'Nationality'},{key:'placeOfBirth',label:'Place of Birth'},
+  {key:'occupation',label:'Occupation'},{key:'denomination',label:'Denomination'},
+  {key:'country',label:'Country'},{key:'province',label:'Province/State'},
+  {key:'district',label:'District'},{key:'llg',label:'LLG'},{key:'ward',label:'Ward'},
+  {key:'villageTown',label:'Village/Town'},{key:'tribe',label:'Tribe'},{key:'clan',label:'Clan'},
+  {key:'motherNID',label:'Mother NID'},{key:'motherGiven',label:'Mother Given Name(s)'},
+  {key:'motherFamily',label:'Mother Family Name'},{key:'motherAddress',label:'Mother Address'},
+  {key:'fatherNID',label:'Father NID'},{key:'fatherGiven',label:'Father Given Name(s)'},
+  {key:'fatherFamily',label:'Father Family Name'},{key:'fatherAddress',label:'Father Address'},
+  {key:'marriageProvince',label:'Marriage Province'},{key:'marriageType',label:'Marriage Type'},
+  {key:'marriageDate',label:'Marriage Date'},{key:'marriageRegNo',label:'Marriage Reg No'},
+  {key:'nidOrigin',label:'NID Place of Origin'},{key:'nidProvince',label:'NID Province'},
+  {key:'nidDistrict',label:'NID District'},{key:'nidLlg',label:'NID LLG'},{key:'nidWard',label:'NID Ward'},
+  {key:'nidVillageTown',label:'NID Village/Town'},{key:'nidTribe',label:'NID Tribe'},{key:'nidClan',label:'NID Clan'},
+  {key:'nidAddress',label:'NID Residential Address'},
+  {key:'maritalStatus',label:'Marital Status'},{key:'maidenName',label:'Maiden Name'},
+  {key:'education',label:'Education'},{key:'nidOccupation',label:'NID Occupation'},
+  {key:'_createdAt',label:'Registered At'},{key:'_updatedAt',label:'Last Updated'},
+  {key:'_photoLink',label:'Photo (click to view)'},  // special — will be hyperlink
+];
+
+function exportExcel(){
+  if(!DB.length){showToast('No records to export.','amber');return;}
+  if(typeof XLSX==='undefined'){showToast('SheetJS not loaded. Try CSV export.','red');return;}
+
+  var wb=XLSX.utils.book_new();
+
+  /* ── Sheet 1: Registry Data ── */
+  var headers=EXPORT_COLS.map(function(c){return c.label;});
+  var rows=[headers];
+  DB.forEach(function(r){
+    var row=EXPORT_COLS.map(function(c){
+      if(c.key==='_photoLink') return r._photo?'VIEW PHOTO':'';
+      var v=r[c.key];
+      return v!==null&&v!==undefined?String(v):'';
+    });
+    rows.push(row);
+  });
+  var ws=XLSX.utils.aoa_to_sheet(rows);
+
+  /* Column widths */
+  ws['!cols']=EXPORT_COLS.map(function(c,i){
+    var max=c.label.length;
+    rows.slice(1).forEach(function(r){if(r[i]&&r[i].length>max) max=r[i].length;});
+    return {wch:Math.min(Math.max(max+2,10),50)};
+  });
+
+  /* Photo hyperlinks — find the Photo Link column index */
+  var photoColIdx=EXPORT_COLS.findIndex(function(c){return c.key==='_photoLink';});
+  if(photoColIdx>=0){
+    DB.forEach(function(r,rowIdx){
+      if(!r._photo) return;
+      var cellRef=XLSX.utils.encode_cell({r:rowIdx+1,c:photoColIdx});
+      if(!ws[cellRef]) ws[cellRef]={t:'s',v:'VIEW PHOTO'};
+      // Embed as hyperlink formula so clicking opens the data URI in browser
+      ws[cellRef].l={Target:r._photo,Tooltip:'Click to view photo for '+(r.givenNames||'')+' '+(r.familyName||'')};
+      ws[cellRef].v='📷 VIEW PHOTO';
+      ws[cellRef].s={font:{color:{rgb:'1A56DB'},underline:true}};
+    });
+  }
+
+  /* Style header row */
+  headers.forEach(function(h,ci){
+    var cellRef=XLSX.utils.encode_cell({r:0,c:ci});
+    if(!ws[cellRef]) return;
+    ws[cellRef].s={font:{bold:true,color:{rgb:'FFFFFF'}},fill:{fgColor:{rgb:'1A56DB'}},alignment:{horizontal:'center'}};
+  });
+
+  XLSX.utils.book_append_sheet(wb,ws,'Registry');
+
+  /* ── Sheet 2: Summary ── */
+  var typeCounts={};
+  DB.forEach(function(r){typeCounts[r._type]=(typeCounts[r._type]||0)+1;});
+  var sumRows=[['EventKiosk PNG — Registry Export'],['Generated:',new Date().toLocaleString()],['Total Records:',DB.length],[''],['Type','Count']];
+  Object.keys(typeCounts).forEach(function(t){sumRows.push([t,typeCounts[t]]);});
+  var wsSummary=XLSX.utils.aoa_to_sheet(sumRows);
+  wsSummary['!cols']=[{wch:24},{wch:16}];
+  XLSX.utils.book_append_sheet(wb,wsSummary,'Summary');
+
+  var fname='EventKiosk_Registry_'+new Date().toISOString().slice(0,10)+'.xlsx';
+  XLSX.writeFile(wb,fname);
+  showToast('Exported '+DB.length+' records to '+fname,'green');
+}
+
+/* ── CSV Export ── */
+function exportCSVAll(){
+  if(!DB.length){showToast('No records to export.','amber');return;}
+  var headers=EXPORT_COLS.filter(function(c){return c.key!=='_photoLink';}).map(function(c){return c.label;});
+  headers.push('Has Photo');
+  var rows=[headers.map(function(h){return '"'+h+'"';}).join(',')];
+  DB.forEach(function(r){
+    var row=EXPORT_COLS.filter(function(c){return c.key!=='_photoLink';}).map(function(c){
+      var v=r[c.key]||'';return '"'+String(v).replace(/"/g,'""')+'"';
+    });
+    row.push(r._photo?'"Yes"':'"No"');
+    rows.push(row.join(','));
+  });
+  var a=document.createElement('a');
+  a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(rows.join('\n'));
+  a.download='EventKiosk_Registry_'+new Date().toISOString().slice(0,10)+'.csv';
+  a.click();
+  showToast('Exported '+DB.length+' records to CSV','green');
+}
+
+/* ══════════════════════════════════════════════════════
+   EXCEL / CSV IMPORT (SheetJS)
+══════════════════════════════════════════════════════ */
+function triggerImport(){document.getElementById('import-file-input').click();}
+
+function handleImport(input){
+  var file=input.files[0];if(!file) return;
+  var ext=file.name.split('.').pop().toLowerCase();
+  var reader=new FileReader();
+  reader.onload=function(e){
+    try{
+      var data=e.target.result;
+      var imported=[];
+      if(ext==='csv'){
+        // Parse CSV
+        var lines=data.split('\n').filter(function(l){return l.trim();});
+        var headers=lines[0].split(',').map(function(h){return h.replace(/"/g,'').trim();});
+        lines.slice(1).forEach(function(line){
+          var cols=line.match(/(".*?"|[^,]+)(?=,|$)/g)||[];
+          var obj={};
+          headers.forEach(function(h,i){obj[h]=(cols[i]||'').replace(/"/g,'').trim();});
+          var rec=mapImportRow(obj,headers);
+          if(rec) imported.push(rec);
+        });
+      } else {
+        // Excel
+        var wb=XLSX.read(data,{type:'array'});
+        var ws=wb.Sheets[wb.SheetNames[0]];
+        var jsonRows=XLSX.utils.sheet_to_json(ws,{defval:''});
+        jsonRows.forEach(function(row){
+          var rec=mapImportRow(row,Object.keys(row));
+          if(rec) imported.push(rec);
+        });
+      }
+      var count=0;
+      imported.forEach(function(r){if(r._id){dbStore(r);count++;}});
+      renderRegistryList();
+      showToast('Imported '+count+' records successfully!','green');
+      var fb=document.getElementById('import-feedback');
+      if(fb) fb.innerHTML='<span style="color:var(--green);font-weight:600">✓ Imported '+count+' records from '+file.name+'</span>';
+      var dz=document.getElementById('admin-drop-zone');
+      if(dz){dz.classList.add('has-file');dz.innerHTML='<div style="font-size:1.4rem;margin-bottom:5px">✅</div><div style="font-size:.82rem;font-weight:600">'+file.name+'</div><div style="font-size:.72rem;color:var(--green)">'+count+' records imported</div>';}
+    }catch(err){
+      showToast('Import failed: '+err.message,'red');
+      console.error(err);
+    }
+  };
+  if(ext==='csv') reader.readAsText(file);
+  else reader.readAsArrayBuffer(file);
+  input.value='';
+}
+
+function mapImportRow(row,keys){
+  // Map label → key using EXPORT_COLS
+  var labelMap={};
+  EXPORT_COLS.forEach(function(c){labelMap[c.label]=c.key;});
+  var rec={};
+  Object.keys(row).forEach(function(h){
+    var key=labelMap[h]||h;
+    if(key&&key!=='_photoLink') rec[key]=row[h]||'';
+  });
+  // Ensure _id
+  if(!rec._id) rec._id=('IMP-'+String(Date.now()).slice(-7)+'-'+Math.random().toString(36).slice(2,5)).toUpperCase();
+  if(!rec._type) rec._type='Event';
+  if(!rec._status) rec._status='Registered';
+  if(!rec._createdAt) rec._createdAt=new Date().toISOString();
+  rec._updatedAt=new Date().toISOString();
+  return rec;
+}
+
+function dzDrag(e,over){e.preventDefault();var dz=document.getElementById('admin-drop-zone');if(dz) dz.classList.toggle('drag-over',over);}
+function dzDrop(e){
+  e.preventDefault();
+  var dz=document.getElementById('admin-drop-zone');if(dz) dz.classList.remove('drag-over');
+  var file=e.dataTransfer.files[0];if(!file) return;
+  var inp=document.getElementById('import-file-input');
+  // simulate file input
+  var dt=new DataTransfer();dt.items.add(file);inp.files=dt.files;
+  handleImport(inp);
+}
+
+/* ══════════════════════════════════════════════════════
+   REFRESH / COUNTERS
+══════════════════════════════════════════════════════ */
+function refreshAllUI(){
+  updateCounters();
+  refreshHomeStats();
+  var rtbody=document.getElementById('registry-tbody');
+  if(rtbody) renderRegistryList();
+  var atbody=document.getElementById('admin-reg-tbody');
+  if(atbody) renderAdminRegTable();
+  var dbEl=document.getElementById('db-record-count');
+  if(dbEl) dbEl.textContent=DB.length;
+  var dbTotal=document.getElementById('db-total');
+  if(dbTotal) dbTotal.textContent=DB.length;
+  var dbLast=document.getElementById('db-last-mod');
+  if(dbLast) dbLast.textContent=DB_LAST?DB_LAST.toLocaleString():'—';
+}
+
+function updateCounters(){
+  var total=DB.length;
+  var totalEl=document.getElementById('db-total');
+  if(totalEl) totalEl.textContent=total;
+  var adminCount=document.getElementById('admin-reg-count');
+  if(adminCount) adminCount.textContent=total;
+  var homeTotal=document.getElementById('home-total');
+  if(homeTotal) homeTotal.textContent=total;
+}
+
+function refreshHomeStats(){
+  var total=DB.length;
+  var checkedIn=DB.filter(function(r){return r._status==='Checked In';}).length;
+  var preReg=DB.filter(function(r){return r._type==='Event';}).length;
+  var fullReg=DB.filter(function(r){return r._type==='Full';}).length;
+  var walkIn=DB.filter(function(r){return r._type==='Walk-In';}).length;
+  function setEl(id,val){var el=document.getElementById(id);if(el) el.textContent=val;}
+  setEl('home-total',total);setEl('home-vm1',total);setEl('home-vm2',checkedIn);setEl('home-vm3',preReg+walkIn);setEl('home-vm4',fullReg);
+  var pct=function(n){return total?Math.round(n/total*100):0;};
+  setEl('home-pct1',pct(preReg)+'%');setEl('home-pct2',pct(walkIn)+'%');setEl('home-pct3',pct(fullReg)+'%');
+  var b=function(id,n){var el=document.getElementById(id);if(el) el.style.width=pct(n)+'%';};
+  b('home-bar1',preReg);b('home-bar2',walkIn);b('home-bar3',fullReg);
+}
+
+/* ══════════════════════════════════════════════════════
+   ADMIN
+══════════════════════════════════════════════════════ */
+function adminTab(id,el){
+  document.querySelectorAll('[id^="at-"]').forEach(function(t){t.style.display='none';});
+  document.querySelectorAll('.tab-item').forEach(function(t){t.classList.remove('active');});
+  var tgt=document.getElementById('at-'+id);
+  if(tgt) tgt.style.display='block';
+  el.classList.add('active');
+  if(id==='fieldconfig') renderFieldConfig();
+  if(id==='booths') renderAdminBoothTable();
+  if(id==='registrants') renderAdminRegTable();
+}
+
+function initAdmin(){renderAdminRegTable();renderAdminBoothTable();}
+
+function renderAdminRegTable(q){
+  var tbody=document.getElementById('admin-reg-tbody');if(!tbody) return;
+  var recs=q?DB.filter(function(r){return (r.givenNames+' '+r.familyName+(r.org||'')).toLowerCase().includes(q.toLowerCase());}):DB;
+  tbody.innerHTML='';
+  if(!recs.length){tbody.innerHTML='<tr><td colspan="7" style="text-align:center;color:var(--text3);padding:20px;font-size:.82rem">No registrants yet.</td></tr>';return;}
+  recs.forEach(function(r,i){
+    var typePill={Event:'pill-blue','Walk-In':'pill-green',Full:'pill-teal'}[r._type]||'pill-gray';
+    var statPill=r._status==='Checked In'?'pill-green':'pill-amber';
+    var photoCell=r._photo?'<img class="tbl-avatar" src="'+r._photo+'" alt=""/>':'<div class="tbl-avatar-ph">👤</div>';
+    tbody.innerHTML+='<tr><td style="color:var(--text3);font-size:.74rem">'+(i+1)+'</td><td>'+photoCell+'</td>'+
+      '<td><b style="font-size:.82rem">'+(r.givenNames||'')+' '+(r.familyName||'')+'</b><br><span style="font-size:.69rem;color:var(--text3)">'+r._id+'</span></td>'+
+      '<td><span class="pill '+typePill+'">'+r._type+'</span></td>'+
+      '<td style="font-size:.79rem">'+(r.province||'—')+'</td>'+
+      '<td><span class="pill '+statPill+'">'+r._status+'</span></td>'+
+      '<td style="white-space:nowrap">'+
+        '<button class="btn btn-xs btn-outline" onclick="viewRecord(\''+r._id+'\')">View</button> '+
+        (r._status!=='Checked In'?'<button class="btn btn-xs btn-green" onclick="checkIn(\''+r._id+'\')">Check In</button>':'')+
+      '</td>'+
+    '</tr>';
+  });
+  updateCounters();
+}
+
+/* ── FIELD CONFIG ── */
+var FIELD_SECTIONS=[
+  {sec:'A. Applicant Identity',fields:[
+    {key:'nationality',label:'Nationality'},{key:'placeOfBirth',label:'Place of Birth'},
+    {key:'occupation',label:'Occupation'},{key:'denomination',label:'Denomination'},
+  ]},
+  {sec:'A. Applicant Location',fields:[
+    {key:'country',label:'Country'},{key:'province',label:'Province/State'},
+    {key:'district',label:'District'},{key:'llg',label:'LLG'},{key:'ward',label:'Ward'},
+    {key:'villageTown',label:'Village/Town'},{key:'tribe',label:'Tribe'},{key:'clan',label:'Clan'},
+  ]},
+  {sec:'B. Parents — Mother',fields:[
+    {key:'motherNID',label:'Mother NID'},{key:'motherGiven',label:'Mother Given Name(s)'},
+    {key:'motherFamily',label:'Mother Family Name'},{key:'motherAddress',label:'Mother Address'},
+  ]},
+  {sec:'B. Parents — Father',fields:[
+    {key:'fatherNID',label:'Father NID'},{key:'fatherGiven',label:'Father Given Name(s)'},
+    {key:'fatherFamily',label:'Father Family Name'},{key:'fatherAddress',label:'Father Address'},
+  ]},
+  {sec:'B. Marriage',fields:[
+    {key:'marriageProvince',label:'Marriage Province'},{key:'marriageType',label:'Marriage Type'},
+    {key:'marriageDate',label:'Marriage Date'},{key:'marriageRegNo',label:'Marriage Reg No'},
+  ]},
+  {sec:'C. NID Card',fields:[
+    {key:'nidOrigin',label:'NID Place of Origin'},{key:'nidProvince',label:'NID Province'},
+    {key:'nidDistrict',label:'NID District'},{key:'nidLlg',label:'NID LLG'},
+    {key:'nidWard',label:'NID Ward'},{key:'nidVillageTown',label:'NID Village/Town'},
+    {key:'nidTribe',label:'NID Tribe'},{key:'nidClan',label:'NID Clan'},
+    {key:'nidAddress',label:'NID Address'},{key:'maritalStatus',label:'Marital Status'},
+    {key:'maidenName',label:'Maiden Name'},{key:'education',label:'Education'},
+    {key:'nidOccupation',label:'NID Occupation'},
+  ]},
+];
+var FIELD_MODES={};// key → 'basic'|'mandatory'|'optional'|'hidden'
+FIELD_SECTIONS.forEach(function(s){s.fields.forEach(function(f){FIELD_MODES[f.key]='optional';});});
+
+function renderFieldConfig(){
+  var c=document.getElementById('field-config-container');if(!c) return;
+  var html='';
+  FIELD_SECTIONS.forEach(function(s){
+    html+='<div class="acc-head" onclick="toggleAcc(this)"><span>'+s.sec+' <span style="font-size:.7rem;color:var(--text3);font-weight:500">('+s.fields.length+' fields)</span></span><span>▼</span></div><div class="acc-body">';
+    s.fields.forEach(function(f){
+      var m=FIELD_MODES[f.key]||'optional';
+      html+='<div class="field-config-row">'+
+        '<span class="fname">'+f.label+'</span>'+
+        '<div class="toggle-group">'+
+          '<button class="tog-btn basic'+(m==='basic'?' active':'')+'" onclick="setFM(\''+f.key+'\',\'basic\',this.closest(\'.field-config-row\'))">Basic</button>'+
+          '<button class="tog-btn mandatory'+(m==='mandatory'?' active':'')+'" onclick="setFM(\''+f.key+'\',\'mandatory\',this.closest(\'.field-config-row\'))">Required</button>'+
+          '<button class="tog-btn optional'+(m==='optional'?' active':'')+'" onclick="setFM(\''+f.key+'\',\'optional\',this.closest(\'.field-config-row\'))">Optional</button>'+
+          '<button class="tog-btn hidden'+(m==='hidden'?' active':'')+'" onclick="setFM(\''+f.key+'\',\'hidden\',this.closest(\'.field-config-row\'))">Hidden</button>'+
+        '</div></div>';
+    });
+    html+='</div>';
+  });
+  c.innerHTML=html;
+  var first=c.querySelector('.acc-body');if(first) first.classList.add('open');
+}
+
+function toggleAcc(h){var b=h.nextElementSibling;if(b) b.classList.toggle('open');}
+function setFM(key,mode,row){
+  FIELD_MODES[key]=mode;
+  row.querySelectorAll('.tog-btn').forEach(function(b){b.classList.remove('active');if(b.classList.contains(mode)) b.classList.add('active');});
+}
+function setAllFields(mode){FIELD_SECTIONS.forEach(function(s){s.fields.forEach(function(f){FIELD_MODES[f.key]=mode;});});renderFieldConfig();showToast('All fields → '+mode,'green');}
+
+/* ── BOOTH DATA ── */
+var boothData=[
+  {id:'A-01',size:'6×3m',price:5000,type:'booth'},{id:'A-02',size:'6×3m',price:5000,type:'booth',status:'paid',exhibitor:'Digicel PNG'},
+  {id:'A-03',size:'6×3m',price:5000,type:'booth'},{id:'A-04',size:'3×3m',price:3500,type:'booth'},
+  {id:'A-05',size:'3×3m',price:3500,type:'booth',status:'paid',exhibitor:'BSP Bank'},
+  {id:'A-06',size:'3×3m',price:3500,type:'booth'},{id:'A-07',size:'3×3m',price:3500,type:'booth'},
+  {id:'A-08',size:'6×3m',price:5000,type:'booth',status:'reserved'},
+  {id:'B-01',size:'3×3m',price:3500,type:'booth'},{id:'B-02',size:'3×3m',price:3500,type:'booth'},
+  {id:'B-03',size:'3×3m',price:3500,type:'booth',status:'outstanding',exhibitor:'Oil Search'},
+  {id:'B-04',size:'3×3m',price:3500,type:'booth'},{id:'B-05',size:'6×3m',price:5000,type:'booth'},
+  {id:'B-06',size:'6×3m',price:5000,type:'booth',status:'reserved'},
+  {id:'B-07',size:'3×3m',price:3500,type:'booth'},{id:'B-08',size:'3×3m',price:3500,type:'booth'},
+];
+var dinnerData=[
+  {id:'T-01',size:'10 seats',price:2500,type:'table'},{id:'T-02',size:'10 seats',price:2500,type:'table',status:'paid',exhibitor:'PNG Power'},
+  {id:'T-03',size:'10 seats',price:1800,type:'table',status:'outstanding'},{id:'T-04',size:'10 seats',price:1800,type:'table'},
+  {id:'T-05',size:'10 seats',price:2500,type:'table'},{id:'T-06',size:'8 seats',price:1500,type:'table',status:'paid',exhibitor:'MVI'},
+  {id:'T-07',size:'8 seats',price:1500,type:'table'},{id:'T-08',size:'8 seats',price:1500,type:'table'},
+  {id:'T-09',size:'VIP 8 seats',price:3000,type:'table',status:'reserved'},{id:'T-10',size:'VIP 8 seats',price:3000,type:'table'},
+];
+
+function initFloorPlan(){renderFloor('floor-plan',boothData);renderFloor('dinner-tables',dinnerData);renderInvoiceTable();}
+function renderFloor(cid,data){
+  var c=document.getElementById(cid);if(!c||c.dataset.built) return;c.dataset.built='1';
+  data.forEach(function(b){
+    var div=document.createElement('div');div.className='booth '+getBC(b);div.id='booth-'+b.id;
+    div.innerHTML='<div class="booth-icon">'+getBI(b)+'</div><div class="bname">'+b.id+'</div><div class="bsize">'+(b.exhibitor||b.size)+'</div>';
+    if(!b.status||b.status==='available'||b.status==='outstanding') div.onclick=function(){selectBooth(b);};
+    c.appendChild(div);
+  });
+}
+function getBC(b){if(b.status==='paid') return 'paid';if(b.status==='reserved') return 'reserved';return 'available';}
+function getBI(b){if(b.status==='paid') return '✅';if(b.status==='reserved') return '🔒';if(b.type==='table') return '🍽️';return '🏪';}
+function selectBooth(b){
+  document.querySelectorAll('.booth.selected').forEach(function(el){el.classList.remove('selected');el.classList.add('available');});
+  var el=document.getElementById('booth-'+b.id);if(el){el.classList.remove('available');el.classList.add('selected');}
+  STATE.selectedBooth=b;
+  document.getElementById('booth-empty').style.display='none';document.getElementById('booth-selected').style.display='block';
+  document.getElementById('sel-booth-name').textContent=(b.type==='table'?'Table ':'Booth ')+b.id;
+  document.getElementById('sel-booth-size').textContent=b.size;
+  document.getElementById('sel-booth-price').textContent='PGK '+b.price.toLocaleString();
+  document.getElementById('invoice-panel').style.display='none';
+}
+function generateInvoice(){
+  var co=document.getElementById('b-company').value.trim();
+  var ct=document.getElementById('b-contact').value.trim();
+  var em=document.getElementById('b-email').value.trim();
+  if(!co||!ct||!em){showToast('Fill all booking fields.','red');return;}
+  var b=STATE.selectedBooth;
+  var invId='INV-'+String(1042+STATE.invoices.length);
+  STATE.invoices.push({id:invId,booth:b.id,exhibitor:co,contact:ct,amount:b.price,status:'Outstanding'});
+  document.getElementById('inv-number').textContent=invId;
+  document.getElementById('inv-details').innerHTML='<b>Booth:</b> '+b.id+' ('+b.size+')<br><b>Exhibitor:</b> '+co+'<br><b>Contact:</b> '+ct+' · '+em+'<br><b>Amount:</b> PGK '+b.price.toLocaleString()+'<br><b>Due:</b> 14 days';
+  document.getElementById('invoice-panel').style.display='block';
+  renderInvoiceTable();showToast('Invoice '+invId+' generated.','amber');
+}
+function confirmPayment(){
+  if(!STATE.selectedBooth) return;var b=STATE.selectedBooth;
+  STATE.invoices.forEach(function(inv){if(inv.booth===b.id) inv.status='Paid';});
+  var el=document.getElementById('booth-'+b.id);if(el){el.className='booth paid';el.onclick=null;el.querySelector('.booth-icon').textContent='✅';}
+  document.getElementById('invoice-panel').style.display='none';document.getElementById('booth-selected').style.display='none';document.getElementById('booth-empty').style.display='block';
+  renderInvoiceTable();STATE.selectedBooth=null;showToast('Payment confirmed!','green');
+}
+function renderInvoiceTable(){
+  var tbody=document.getElementById('invoice-tbody');if(!tbody) return;tbody.innerHTML='';
+  STATE.invoices.forEach(function(inv){
+    var pill=inv.status==='Paid'?'pill-green':'pill-amber';
+    var action=inv.status==='Paid'?'<span style="color:var(--text3);font-size:.74rem">Confirmed</span>':
+      '<button class="btn btn-xs btn-green" onclick="quickPay(\''+inv.id+'\',\''+inv.booth+'\')">Confirm Pay</button>';
+    tbody.innerHTML+='<tr><td><b>'+inv.booth+'</b></td><td>'+inv.exhibitor+'</td><td>PGK '+inv.amount.toLocaleString()+'</td><td><span class="pill '+pill+'">'+inv.status+'</span></td><td>'+action+'</td></tr>';
+  });
+  var pill=document.getElementById('inv-count-pill');if(pill) pill.textContent=STATE.invoices.length+' invoices';
+}
+function quickPay(invId,boothId){
+  STATE.invoices.forEach(function(inv){if(inv.id===invId) inv.status='Paid';});
+  var el=document.getElementById('booth-'+boothId);
+  if(el){el.className='booth paid';el.onclick=null;if(el.querySelector('.booth-icon')) el.querySelector('.booth-icon').textContent='✅';}
+  renderInvoiceTable();renderAdminBoothTable();showToast('Payment confirmed: '+invId,'green');
+}
+function renderAdminBoothTable(){
+  var tbody=document.getElementById('admin-booth-tbody');if(!tbody) return;tbody.innerHTML='';
+  STATE.invoices.forEach(function(inv){
+    var pill=inv.status==='Paid'?'pill-green':'pill-amber';
+    var action=inv.status==='Paid'?'<span class="pill pill-green">Cleared</span>':
+      '<button class="btn btn-xs btn-green" onclick="quickPay(\''+inv.id+'\',\''+inv.booth+'\')">Confirm</button>';
+    tbody.innerHTML+='<tr><td><b>'+inv.booth+'</b></td><td>'+inv.exhibitor+'</td><td>'+inv.id+'</td><td>PGK '+inv.amount.toLocaleString()+'</td><td><span class="pill '+pill+'">'+inv.status+'</span></td><td>'+action+'</td></tr>';
+  });
+}
+function adminConfirmPayment(invId,boothId){
+  STATE.invoices.forEach(function(inv){if(inv.id===invId) inv.status='Paid';});
+  renderAdminBoothTable();renderInvoiceTable();
+  var el=document.getElementById('booth-'+boothId);if(el){el.className='booth paid';el.onclick=null;}
+  showToast('Payment confirmed: '+invId,'green');
+}
+
+/* ── DASHBOARD ── */
+var dashInit=false;
+function initDashboard(){
+  if(dashInit) return;dashInit=true;
+  buildDashChart();
+  updateDashNumbers();
+}
+function updateDashNumbers(){
+  var total=DB.length;
+  var checkedIn=DB.filter(function(r){return r._status==='Checked In';}).length;
+  var paid=STATE.invoices.filter(function(i){return i.status==='Paid';}).length;
+  var rev=STATE.invoices.filter(function(i){return i.status==='Paid';}).reduce(function(s,i){return s+i.amount;},0);
+  function s(id,v){var el=document.getElementById(id);if(el) el.textContent=v.toLocaleString();}
+  s('kd-total',total);s('kd-checkin',checkedIn);s('kd3',paid);s('kd4',rev);
+  s('dash-paid-booths',paid);
+  s('dash-out-booths',STATE.invoices.filter(function(i){return i.status==='Outstanding';}).length);
+  s('dash-avail-booths',Math.max(0,24-STATE.invoices.length));
+  // Breakdown
+  var types={Event:0,'Walk-In':0,Full:0};
+  DB.forEach(function(r){types[r._type]=(types[r._type]||0)+1;});
+  var dbEl=document.getElementById('dash-breakdown');
+  if(dbEl){
+    var html='';
+    Object.keys(types).forEach(function(t){
+      var pct=total?Math.round(types[t]/total*100):0;
+      html+='<div style="display:flex;justify-content:space-between;font-size:.76rem;margin-bottom:4px"><span>'+t+'</span><span style="font-weight:700">'+pct+'% · '+types[t]+'</span></div>'+
+        '<div class="progress-track" style="margin-bottom:8px"><div class="progress-fill" style="width:'+pct+'%"></div></div>';
+    });
+    dbEl.innerHTML=html||'<span style="color:var(--text3);font-size:.8rem">No data yet</span>';
+  }
+  // Activity feed
+  var actEl=document.getElementById('dash-activity');
+  if(actEl){
+    var recent=DB.slice(-5).reverse();
+    actEl.innerHTML=recent.map(function(r){
+      return '<div class="act-item"><span class="act-dot" style="background:var(--blue)"></span>'+
+        '<div class="act-body">'+(r.givenNames||'')+' '+(r.familyName||'')+' — '+r._type+'</div>'+
+        '<span class="act-time">'+new Date(r._createdAt).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})+'</span></div>';
+    }).join('')||'<span style="color:var(--text3);font-size:.8rem">No recent activity</span>';
+  }
+}
+function buildDashChart(){
+  var area=document.getElementById('dash-chart');if(!area||area.dataset.b) return;area.dataset.b='1';
+  var hrs=['8am','9am','10am','11am','12pm','1pm','2pm','3pm','4pm','5pm'];
+  var ci=[30,140,165,120,60,40,35,22,18,12],wi=[12,40,45,45,20,15,10,8,7,3],ld=[8,50,70,60,40,55,35,24,18,10];
+  var max=Math.max.apply(null,ci.map(function(v,i){return v+wi[i];}));
+  area.innerHTML='';
+  hrs.forEach(function(h,i){
+    var g=document.createElement('div');g.className='bar-grp';
+    var bw=document.createElement('div');bw.className='bar-grp-bars';
+    bw.append(makeBar('cbar a',ci[i],max,110),makeBar('cbar c',wi[i],max,110),makeBar('cbar b',ld[i],max,110));
+    var lbl=document.createElement('div');lbl.className='bar-lbl';lbl.textContent=h;
+    g.append(bw,lbl);area.appendChild(g);
+  });
+}
+function makeBar(cls,val,max,h){var b=document.createElement('div');b.className=cls;b.style.height=Math.round(val/max*h)+'px';return b;}
+
+/* ── DATA UTILS ── */
+function clearAllData(){
+  if(!confirm('Clear ALL '+DB.length+' records? Cannot be undone!')) return;
+  DB=[];DB_LAST=new Date();refreshAllUI();renderRegistryList();showToast('All records cleared.','amber');
+}
+
+function loadSampleData(){
+  var samples=[
+    {_id:'Event-1001001',_type:'Event',_status:'Checked In',givenNames:'James',familyName:'Kapi',email:'jkapi@bsp.com.pg',phone:'+675 7123 4567',org:'BSP Financial',jobTitle:'Senior Manager',eventCategory:'Corporate',gender:'Male',province:'NCD',dateOfBirth:'1985-03-14',country:'Papua New Guinea',_createdAt:new Date().toISOString(),_updatedAt:new Date().toISOString(),_photo:null},
+    {_id:'Event-1001002',_type:'Event',_status:'Registered',givenNames:'Maria',familyName:'Tova',email:'mtova@ncdc.gov.pg',phone:'+675 3112 3456',org:'NCDC',eventCategory:'Government',gender:'Female',province:'NCD',dateOfBirth:'1990-07-22',country:'Papua New Guinea',_createdAt:new Date().toISOString(),_updatedAt:new Date().toISOString(),_photo:null},
+    {_id:'WI-1001003',_type:'Walk-In',_status:'Checked In',givenNames:'Peter',familyName:'Naima',org:'Digicel PNG',eventCategory:'Corporate',gender:'Male',province:'NCD',country:'Papua New Guinea',_createdAt:new Date().toISOString(),_updatedAt:new Date().toISOString(),_photo:null},
+    {_id:'Full-1001004',_type:'Full',_status:'Registered',givenNames:'Grace',familyName:'Monde',dateOfBirth:'1988-11-05',gender:'Female',nationality:'Papua New Guinean',placeOfBirth:'Goroka',province:'Eastern Highlands',district:'Goroka',tribe:'Kuman',clan:'Tagume',motherGiven:'Agnes',motherFamily:'Monde',fatherGiven:'Paul',fatherFamily:'Monde',country:'Papua New Guinea',maritalStatus:'Married',education:'Tertiary',_createdAt:new Date().toISOString(),_updatedAt:new Date().toISOString(),_photo:null},
+  ];
+  samples.forEach(function(r){dbStore(r);});
+  renderRegistryList();showToast('Sample data loaded: 4 records','green');
+}
+
+/* ── QR ── */
+function drawQR(svgId,text,color){
+  var svg=document.getElementById(svgId);if(!svg) return;
+  var size=19,mod=Math.floor(200/size);
+  var hash=0;for(var i=0;i<text.length;i++) hash=(hash*31+text.charCodeAt(i))|0;
+  var cells=[];for(var y=0;y<size;y++){cells[y]=[];for(var x=0;x<size;x++) cells[y][x]=0;}
+  function finder(ox,oy){for(var dy=0;dy<7;dy++) for(var dx=0;dx<7;dx++) cells[oy+dy][ox+dx]=(dy===0||dy===6||dx===0||dx===6||(dy>=2&&dy<=4&&dx>=2&&dx<=4))?1:0;}
+  finder(0,0);finder(size-7,0);finder(0,size-7);
+  for(var y2=8;y2<size-8;y2++) for(var x2=8;x2<size-8;x2++) cells[y2][x2]=((hash^(y2*17+x2*13))%3===0)?1:0;
+  for(var ti=8;ti<size-8;ti++){if(!cells[6][ti]) cells[6][ti]=ti%2;if(!cells[ti][6]) cells[ti][6]=ti%2;}
+  svg.innerHTML='';
+  var bg=document.createElementNS('http://www.w3.org/2000/svg','rect');
+  bg.setAttribute('width',200);bg.setAttribute('height',200);bg.setAttribute('fill','white');svg.appendChild(bg);
+  for(var y3=0;y3<size;y3++) for(var x3=0;x3<size;x3++) if(cells[y3][x3]){
+    var r=document.createElementNS('http://www.w3.org/2000/svg','rect');
+    r.setAttribute('x',x3*mod+2);r.setAttribute('y',y3*mod+2);r.setAttribute('width',mod-1);r.setAttribute('height',mod-1);
+    r.setAttribute('fill',color||'#0F172A');r.setAttribute('rx',1);svg.appendChild(r);
+  }
+}
+function printQR(){
+  var name=document.getElementById('qr-name').textContent;
+  var w=window.open('','_blank');
+  w.document.write('<html><head><title>QR - '+name+'</title><style>body{font-family:sans-serif;text-align:center;padding:40px}svg{width:200px;height:200px}@media print{button{display:none}}</style></head><body>'+document.getElementById('qr-output').outerHTML+'<h2>'+name+'</h2><p style="color:#666">Present at event entrance</p><br><button onclick="window.print()">🖨️ Print</button></body></html>');
+  w.document.close();
+}
+function downloadQR(){
+  var d=document.getElementById('qr-output').outerHTML;
+  var a=document.createElement('a');a.href='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(d);a.download='QR_'+document.getElementById('qr-name').textContent+'.svg';a.click();
+}
+function printEventBadgeFromQR(){
+  var id=document.getElementById('qr-id-display').textContent;
+  var r=dbGet(id)||{givenNames:document.getElementById('qr-name').textContent,familyName:'',org:document.getElementById('qr-sub').textContent,_type:'Event'};
+  var w=window.open('','_blank');
+  var svgHtml=document.getElementById('qr-output').outerHTML;
+  w.document.write('<html><head><title>Badge</title><style>body{font-family:Arial,sans-serif;text-align:center;padding:30px}.badge{border:3px solid #1A56DB;border-radius:12px;padding:22px;max-width:230px;margin:0 auto}.name{font-size:17px;font-weight:800}.sub{font-size:11px;color:#666;margin-top:3px}svg{width:80px;height:80px;margin-top:8px}@media print{button{display:none}}</style></head><body>'+
+    '<div class="badge"><div class="name">'+(r.givenNames||'')+' '+(r.familyName||'')+'</div><div class="sub">'+(r.org||r.province||'')+'</div>'+svgHtml+'<div style="font-size:10px;color:#999;margin-top:5px">'+r._type+' · '+id+'</div></div><br><button onclick="window.print()">🖨️ Print Badge</button></body></html>');
+  w.document.close();
+}
+
+/* ── INIT ── */
+(function(){
+  setRegType('event');
+  showRegStep(1);
+  renderRegistryList();
+  drawQR('qr-output','PLACEHOLDER','#1A56DB');
+})();
+</script>
+</body>
+</html>
